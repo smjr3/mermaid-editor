@@ -2403,7 +2403,16 @@ const keepLane = (code: string, index: number, id: string, lane: string): string
     1,
     ...stay.map((node) => renderChain(line.indent, { groups: [[node]], links: [] }))
   );
-  renumberAfterMove(before, lines);
+  // The arrows in their new order, by their old numbers: the moved one comes after every
+  // arrow up to the lane's end (matching by ends would mix it up with a twin).
+  const others = before.filter((other) => other.index !== index);
+  const order = [
+    ...others.filter((other) => other.line <= outer.end),
+    edge,
+    ...others.filter((other) => other.line > outer.end)
+  ].map((item) => item.index);
+  const map = new Map(order.map((old, position) => [old, position]));
+  renumberLinkStyles(lines, (old) => map.get(old));
   return lines.join(eol);
 };
 

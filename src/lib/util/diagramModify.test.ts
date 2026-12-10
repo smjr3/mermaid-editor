@@ -1631,6 +1631,12 @@ describe('setEdgeEnd', () => {
     };
     const lanes = Object.fromEntries(db.getSubGraphs().map(({ id, nodes }) => [id, nodes]));
     expect(lanes).toEqual({ L1: ['A'], L2: ['C'] });
+    // A twin arrow with the same ends keeps its own colour.
+    const twins =
+      'flowchart LR\n  subgraph G\n    subgraph L1\n      A --> B\n    end\n    subgraph L2\n      A -.->|other| C\n    end\n  end\n  linkStyle 0 stroke:red\n  linkStyle 1 stroke:blue';
+    const swapped = setEdgeEnd(twins, 'flowchart', await edge(twins, 0), 'to', 'C');
+    expect(swapped).toContain('  A --> C\n  linkStyle 1 stroke:red\n  linkStyle 0 stroke:blue');
+    expect((await editableEdges(swapped))?.items.map(({ label }) => label)).toEqual(['other', '']);
     // A node in the same lane: the arrow stays where it is.
     const same = 'flowchart LR\n  subgraph L1\n    A --> B\n    D\n  end';
     expect(setEdgeEnd(same, 'flowchart', await edge(same, 0), 'to', 'D')).toBe(

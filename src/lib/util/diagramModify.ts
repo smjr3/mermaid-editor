@@ -707,8 +707,15 @@ const rewriteFlowEdge = (
   if (changed) {
     // Local: an end moved to another node (setEdgeEnd) leaves the old node behind.
     const [before] = expanded.splice(position, 1, changed);
-    const named = new Set(changed.groups.flat().map(({ id }) => id));
-    const gone = before.groups.flat().filter(({ id }) => !named.has(id));
+    const after = changed.groups.flat();
+    const gone: NodeRef[] = [];
+    for (const node of before.groups.flat()) {
+      if (after.some((n) => n.id === node.id && n.text === node.text)) continue;
+      // Still named on the arrow (a self-loop's other end): its shape moves there.
+      const same = after.find((n) => n.id === node.id);
+      if (!same) gone.push(node);
+      else if (hasShape(node)) same.text = node.text;
+    }
     if (gone.length > 0) {
       expanded.splice(position, 1);
       leftIds = keep(gone);

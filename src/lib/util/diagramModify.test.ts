@@ -1582,6 +1582,14 @@ describe('setEdgeEnd', () => {
       'flowchart LR\n  A --> B\n  A --> C'
     );
     expect(setEdgeEnd(bare, 'flowchart', await edge(bare, 1), 'from', 'B')).toBe(bare);
+    // A self-loop: the shape stays with the end that still names the node.
+    const loop = 'flowchart LR\n  A[Custom label] --> A\n  B';
+    expect(setEdgeEnd(loop, 'flowchart', await edge(loop, 0), 'from', 'B')).toBe(
+      'flowchart LR\n  B --> A[Custom label]\n  B'
+    );
+    expect(setEdgeEnd(loop, 'flowchart', await edge(loop, 0), 'to', 'B')).toBe(
+      'flowchart LR\n  A[Custom label] --> B\n  B'
+    );
   });
 
   it('moves the ends of the other types', async () => {

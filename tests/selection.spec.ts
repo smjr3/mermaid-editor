@@ -191,6 +191,8 @@ test.describe('Selection', () => {
       `${t('insp.edgeStyle')} ▸`,
       `${t('sel.head')} ▸`,
       `${t('edge.length')} ▸`,
+      `${t('sel.cmd.edgeFrom')} ▸`,
+      `${t('sel.cmd.edgeTo')} ▸`,
       t('insp.edgeReverse'),
       `${t('sel.cmd.selectSame')} ▸`,
       `${t('sel.delete')} Del`

@@ -2347,11 +2347,12 @@ export const setEdgeEnd = (
 ): string => {
   if ((end === 'from' ? edge.from : edge.to) === id) return code;
   if (kind === 'flowchart') {
-    return rewriteFlow(code, edge.index, (chain) => {
+    const next = rewriteFlow(code, edge.index, (chain) => {
       const groups = [...chain.groups];
       groups[end === 'from' ? 0 : 1] = [{ id, text: id }];
       return { groups, links: chain.links };
     });
+    return keepLane(next, edge.index, id, laneOfNode(splitLines(code).lines, id));
   }
   const next = rewriteStatement(code, kind, edge, (s) => {
     // An architecture end that was a group (`g{group}:R`) now names a service.
@@ -2369,6 +2370,40 @@ export const setEdgeEnd = (
   }
   const indent = /^\s*/.exec(lines[edge.line] ?? '')?.[0] ?? '';
   lines.splice(edge.line, 0, `${indent}${declare(left)}`);
+  return lines.join(eol);
+};
+
+/**
+ * Local: an arrow written inside a lane draws a node it names into that lane. When the
+ * node an end moved to is no longer in its own lane, the arrow goes after the outermost
+ * lane around it (as moveNodeToLane does), its other nodes stay behind as statements of
+ * their own, and `linkStyle` follows the arrows.
+ */
+const keepLane = (code: string, index: number, id: string, lane: string): string => {
+  const { eol, lines } = splitLines(code);
+  if (laneOfNode(lines, id) === lane) return code;
+  const flow = flowLines(lines);
+  const before = flowEdges(flow);
+  const edge = before.find((candidate) => candidate.index === index);
+  const line = edge && flow.find((candidate) => candidate.index === edge.line);
+  const around = edge
+    ? subgraphRanges(lines).filter(({ end, start }) => edge.line > start && edge.line < end)
+    : [];
+  if (!edge || !line || around.length === 0) return code;
+  const chain = line.chains[edge.chain];
+  const stay = chain.groups.flat().filter((node) => node.id !== id);
+  const outer = around.reduce((a, b) => (a.start < b.start ? a : b));
+  const bare: Chain = {
+    groups: chain.groups.map((group) => group.map((node) => ({ id: node.id, text: node.id }))),
+    links: chain.links
+  };
+  lines.splice(outer.end + 1, 0, renderChain(' '.repeat(indentOf(lines[outer.start])), bare));
+  lines.splice(
+    edge.line,
+    1,
+    ...stay.map((node) => renderChain(line.indent, { groups: [[node]], links: [] }))
+  );
+  renumberAfterMove(before, lines);
   return lines.join(eol);
 };
 

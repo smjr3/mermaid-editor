@@ -1618,6 +1618,26 @@ describe('setEdgeEnd', () => {
     );
   });
 
+  it('keeps every node in its own lane', async () => {
+    const code =
+      'flowchart LR\n  subgraph L1\n    A --> B\n  end\n  subgraph L2\n    C\n  end\n  B --> C\n  linkStyle 0 stroke:#f00';
+    const moved = setEdgeEnd(code, 'flowchart', await edge(code, 0), 'to', 'C');
+    expect(moved).toBe(
+      'flowchart LR\n  subgraph L1\n    A\n  end\n  A --> C\n  subgraph L2\n    C\n  end\n  B --> C\n  linkStyle 0 stroke:#f00'
+    );
+    // mermaid's own lanes: C stays in L2, A in L1; B, no longer named in L1, has none.
+    const db = (await mermaid.mermaidAPI.getDiagramFromText(moved)).db as unknown as {
+      getSubGraphs: () => { id: string; nodes: string[] }[];
+    };
+    const lanes = Object.fromEntries(db.getSubGraphs().map(({ id, nodes }) => [id, nodes]));
+    expect(lanes).toEqual({ L1: ['A'], L2: ['C'] });
+    // A node in the same lane: the arrow stays where it is.
+    const same = 'flowchart LR\n  subgraph L1\n    A --> B\n    D\n  end';
+    expect(setEdgeEnd(same, 'flowchart', await edge(same, 0), 'to', 'D')).toBe(
+      'flowchart LR\n  subgraph L1\n    B\n    A --> D\n    D\n  end'
+    );
+  });
+
   it('keeps an object only the arrow declared', async () => {
     const cases: [string, number, 'from' | 'to', string, string][] = [
       ['stateDiagram-v2\n  A --> B\n  C', 0, 'from', 'C', '  A\n  C --> B'],

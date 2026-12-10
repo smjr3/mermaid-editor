@@ -1,5 +1,4 @@
 <script lang="ts">
-  import FieldRow from '$/components/form/FieldRow.svelte';
   import { TID } from '$/constants';
   import { t } from '$/i18n';
   import { commandByKey } from '$/util/selectionCommands';
@@ -15,7 +14,9 @@
 </script>
 
 {#if choices.length > 0}
-  <FieldRow label={t('sel.cmd.selectSame')} testID={TID.inspSelectSameRow}>
+  <!-- The label above the buttons: 「同じものを選ぶ」 is wider than the label column. -->
+  <div class="flex flex-col gap-1 text-sm" data-testid={TID.inspSelectSameRow}>
+    <span class="text-xs text-muted-foreground">{t('sel.cmd.selectSame')}</span>
     <div
       class="flex min-w-0 flex-wrap items-center gap-1"
       role="group"
@@ -30,5 +31,5 @@
           >{choice.label ? t(choice.label) : choice.text}</button>
       {/each}
     </div>
-  </FieldRow>
+  </div>
 {/if}

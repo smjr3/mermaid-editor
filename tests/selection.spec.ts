@@ -65,6 +65,10 @@ test.describe('Selection', () => {
     await expect.poll(() => code(page)).toContain('B --> n1');
     expect(await code(page)).toContain(`n1["${t('sel.newNode')}"]`);
     await editPage.checkTextInView(t('sel.newNode'));
+    // Its name is open over it, as after every addition; Enter keeps it.
+    await expect(page.getByTestId(TID.canvasRename)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId(TID.canvasRename)).toBeHidden();
 
     // Tab: a second node from where the selected one comes from (B).
     await nodeById(page, 'n1').click();
@@ -72,6 +76,9 @@ test.describe('Selection', () => {
     await page.keyboard.press('Tab');
     await expect(outline(page)).toHaveAttribute('data-selected', 'n2');
     await expect.poll(() => code(page)).toContain('B --> n2');
+    await expect(page.getByTestId(TID.canvasRename)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId(TID.canvasRename)).toBeHidden();
 
     await nodeById(page, 'n2').click();
     await page.keyboard.press('Delete');

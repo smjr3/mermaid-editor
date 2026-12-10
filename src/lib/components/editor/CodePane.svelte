@@ -13,7 +13,8 @@
   // tab only, the button that folds the column to its rail, the editor, and a one-line
   // footer (the error, or that there is none and F2 renames an ID everywhere). The header
   // is a size container: in a narrow column 設定をリセット shows its icon only.
-  let { oncollapse }: { oncollapse: () => void } = $props();
+  // `oncollapse` is left out on a phone-width screen, where the panes are tabs.
+  let { oncollapse }: { oncollapse?: () => void } = $props();
 
   const tabs: { id: EditorMode; title: string; tooltip?: string }[] = [
     { id: 'code', title: t('editor.textTab') },
@@ -55,16 +56,18 @@
       {/each}
     </div>
     <ResetConfigButton />
-    <Button
-      variant="ghost"
-      size="sm"
-      class="size-7 p-0"
-      data-testid={TID.wsCodeCollapse}
-      title={t('ws.codeCollapse')}
-      aria-label={t('ws.codeCollapse')}
-      onclick={oncollapse}>
-      <CollapseIcon />
-    </Button>
+    {#if oncollapse}
+      <Button
+        variant="ghost"
+        size="sm"
+        class="size-7 p-0"
+        data-testid={TID.wsCodeCollapse}
+        title={t('ws.codeCollapse')}
+        aria-label={t('ws.codeCollapse')}
+        onclick={oncollapse}>
+        <CollapseIcon />
+      </Button>
+    {/if}
   </div>
   <div class="min-h-0 flex-1">
     <Editor isMobile={false} />

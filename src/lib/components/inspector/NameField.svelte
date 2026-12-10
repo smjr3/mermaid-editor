@@ -4,9 +4,10 @@
   import { selectionModel as model } from '$/util/selectionModel.svelte';
   import { tick, untrack } from 'svelte';
 
-  // Local: the inspector's 名前 (or an arrow's ラベル) row, which is also the inline
-  // rename of the selection: F2, a double click, the right-click menu and a node just
-  // added open it (`selection.renaming`), and so does a click into the field. While it
+  // Local: the inspector's 名前 (or an arrow's ラベル) row. A click into the field opens
+  // the rename here (`selection.renameIn === 'panel'`); F2, a double click, the
+  // right-click menu and a node just added open it over the diagram instead
+  // (InlineRename.svelte), and here only when the diagram cannot show it. While it
   // is open the text being typed lives in the selection model's draft
   // (selectionModel.svelte.ts), so a click on the diagram still applies it to the object
   // it was typed for. Enter or leaving the field applies it; Escape drops it.
@@ -15,8 +16,12 @@
     $props();
 
   let input: HTMLInputElement | undefined = $state();
+  // Only a rename opened here: F2, a double click and a new node type over the diagram
+  // (InlineRename.svelte), unless the diagram cannot show it.
   const active = $derived(
-    selection.renaming && (model.draftLabel !== undefined || !model.object?.noRename)
+    selection.renaming &&
+      selection.renameIn === 'panel' &&
+      (model.draftLabel !== undefined || !model.object?.noRename)
   );
 
   // Opened (again): start the draft, focus the field and select its text.
@@ -44,7 +49,7 @@
   });
 
   const onfocus = () => {
-    if (!selection.renaming) requestRename();
+    if (!selection.renaming) requestRename('panel');
   };
   const onblur = () => {
     if (active) void model.commitDraft();

@@ -83,8 +83,10 @@
         style:background-color={color}></span>
     {/each}
   </span>
-  <span class="min-w-0 flex-1 truncate text-xs" title={name} data-testid={TID.inspLookName}
-    >{name}</span>
+  <span
+    class="line-clamp-2 min-w-0 flex-1 text-xs leading-snug break-words"
+    title={name}
+    data-testid={TID.inspLookName}>{name}</span>
   <Popover.Root bind:open>
     <Popover.Trigger
       class="inline-flex h-7 shrink-0 items-center rounded-md border border-input bg-background px-2 text-xs whitespace-nowrap hover:bg-muted aria-expanded:bg-muted"

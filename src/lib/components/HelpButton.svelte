@@ -19,7 +19,7 @@
 <Button
   variant="ghost"
   size="sm"
-  class="gap-1"
+  class="gap-1 px-2 md:px-3"
   title={t('help.button')}
   aria-label={t('help.button')}
   data-testid={TID.helpButton}

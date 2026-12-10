@@ -1692,6 +1692,15 @@ describe('setEdgeEnd', () => {
     );
     const ids = async (text: string) => (await editableObjects(text))?.items.map(({ id }) => id);
     expect(await ids(moved)).toEqual(['A', 'B', 'C']);
+    // A note names a lifeline too.
+    const noted = 'sequenceDiagram\n  Note over X: note\n  A->>B: hi\n  participant C';
+    const after = setEdgeEnd(noted, 'sequence', await edge(noted, 0), 'to', 'C');
+    expect((await ids(after))?.filter((id) => !id.startsWith('line:'))).toEqual([
+      'X',
+      'A',
+      'B',
+      'C'
+    ]);
     // Nothing to put back: no declaration.
     const plain = 'sequenceDiagram\n  A->>B: hi\n  A->>C: x';
     expect(setEdgeEnd(plain, 'sequence', await edge(plain, 1), 'to', 'B')).toBe(

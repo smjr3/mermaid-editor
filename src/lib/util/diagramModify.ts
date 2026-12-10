@@ -2443,19 +2443,21 @@ const keepLane = (
   return { code: lines.join(eol), index: map.get(index) ?? index };
 };
 
+/** Local: the participants a sequence line names, if it is a message or a note (not a declaration). */
+const namedBy = (line: string): string[] => {
+  const message = sequenceSyntax.pattern.exec(line);
+  if (message) return [message[2], message[6]];
+  const note = /^\s*note\s+(?:left\s+of|right\s+of|over)\s+([^:]+):/i.exec(line);
+  return note ? note[1].split(',').map((name) => name.trim()) : [];
+};
+
 /** Local: a sequence diagram's participants in the order they first appear (declared or not). */
 const appearance = (lines: string[]): string[] => {
   const seen: string[] = [];
-  const add = (id: string) => {
-    if (!seen.includes(id)) seen.push(id);
-  };
   for (const line of lines) {
     const declared = /^\s*(?:create\s+)?(?:participant|actor)\s+([\p{L}\p{N}_]+)/u.exec(line);
-    const message = declared ? null : sequenceSyntax.pattern.exec(line);
-    if (declared) add(declared[1]);
-    else if (message) {
-      add(message[2]);
-      add(message[6]);
+    for (const id of declared ? [declared[1]] : namedBy(line)) {
+      if (!seen.includes(id)) seen.push(id);
     }
   }
   return seen;
@@ -2476,7 +2478,7 @@ const keepLifelines = (before: string[], lines: string[], left: string, line: nu
     tried.splice(line + 1, 0, `${/^\s*/.exec(lines[line] ?? '')?.[0] ?? ''}participant ${left}`);
     if (appearance(tried).join('\n') === target.join('\n')) return tried;
   }
-  const first = lines.findIndex((text) => sequenceSyntax.pattern.test(text));
+  const first = lines.findIndex((text) => namedBy(text).length > 0);
   const header = headerIndex(lines);
   let at = lines
     .slice(0, first === -1 ? lines.length : first)

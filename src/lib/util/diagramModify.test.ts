@@ -1618,6 +1618,31 @@ describe('setEdgeEnd', () => {
     );
   });
 
+  it('keeps an object only the arrow declared', async () => {
+    const cases: [string, number, 'from' | 'to', string, string][] = [
+      ['stateDiagram-v2\n  A --> B\n  C', 0, 'from', 'C', '  A\n  C --> B'],
+      [
+        'sequenceDiagram\n  A->>B: hi\n  participant C',
+        0,
+        'to',
+        'C',
+        '  participant B\n  A->>C: hi'
+      ],
+      ['classDiagram\n  A --> B\n  class C', 0, 'to', 'C', '  class B\n  A --> C'],
+      ['erDiagram\n  A ||--o{ B : has\n  C', 0, 'from', 'C', '  A\n  C ||--o{ B : "has"'],
+      ['block-beta\n  a b c\n  a --> b', 0, 'to', 'c', '  a --> c']
+    ];
+    for (const [code, index, end, id, expected] of cases) {
+      const result = setEdgeEnd(code, editKind(code) ?? 'state', await edge(code, index), end, id);
+      expect(result).toContain(expected);
+      await expect(typeOf(result)).resolves.toBe(await typeOf(code));
+      // Nothing was lost: the same objects as before.
+      expect((await editableObjects(result))?.items.map(({ id }) => id).sort()).toEqual(
+        (await editableObjects(code))?.items.map(({ id }) => id).sort()
+      );
+    }
+  });
+
   it('keeps sequence activations paired', async () => {
     const active = 'sequenceDiagram\n  A->>+B: hi\n  B-->>-A: ok\n  participant C';
     // The receiver of `+` changes: its partner `-` goes too.

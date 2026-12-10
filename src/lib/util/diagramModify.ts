@@ -2353,12 +2353,29 @@ export const setEdgeEnd = (
       return { groups, links: chain.links };
     });
   }
-  return rewriteStatement(code, kind, edge, (s) => {
+  const next = rewriteStatement(code, kind, edge, (s) => {
     // An architecture end that was a group (`g{group}:R`) now names a service.
     const group = end === 'from' ? 'groupA' : 'groupB';
     const parts = group in s.parts ? { ...s.parts, [group]: '' } : s.parts;
     return { ...s, [end]: id, parts };
   });
+  // An object only this arrow declared stays, declared on its own just above it.
+  const left = end === 'from' ? edge.from : edge.to;
+  const declare = declarations[kind];
+  const { eol, lines } = splitLines(next);
+  if (!declare || edge.line === undefined || left === '[*]' || mentioned(lines, left)) return next;
+  const indent = /^\s*/.exec(lines[edge.line] ?? '')?.[0] ?? '';
+  lines.splice(edge.line, 0, `${indent}${declare(left)}`);
+  return lines.join(eol);
+};
+
+/** Local: how a type declares an object on its own line (architecture and C4 always do). */
+const declarations: Partial<Record<EditKind, (id: string) => string>> = {
+  block: (id) => id,
+  class: (id) => `class ${id}`,
+  er: (id) => id,
+  sequence: (id) => `participant ${id}`,
+  state: (id) => id
 };
 
 /** The arrow drawn solid, dotted or thick. */

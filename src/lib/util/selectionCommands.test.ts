@@ -395,6 +395,14 @@ describe('on a flowchart', () => {
     // C keeps its box though no arrow names it any more.
     expect(inputState.code).toContain('  C[End]');
     expect(current('edgeTo')).toBe('D');
+    // An arrow taken out of its lane stays selected under its new number, not a twin.
+    await load(
+      'flowchart LR\n  subgraph G\n    subgraph L1\n      A --> B\n    end\n    subgraph L2\n      A --> C\n    end\n  end'
+    );
+    select(edge(0));
+    await run('edgeTo', 'C');
+    expect(inputState.code).toContain('  end\n  A --> C');
+    expect(selection.current).toEqual({ index: 1, type: 'edge' });
     // A state diagram's ends include its start and end point.
     await load(states);
     select(edge(2));

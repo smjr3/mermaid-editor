@@ -2344,9 +2344,18 @@ export const setEdgeEnd = (
   edge: EditEdge,
   end: 'from' | 'to',
   id: string
-): string => {
-  if ((end === 'from' ? edge.from : edge.to) === id) return code;
+): string => movedEdgeEnd(code, kind, edge, end, id).code;
+
+/** Local: setEdgeEnd, with the arrow's number afterwards (an arrow taken out of a lane moves). */
+export const movedEdgeEnd = (
+  code: string,
+  kind: EditKind,
+  edge: EditEdge,
+  end: 'from' | 'to',
+  id: string
+): { code: string; index: number } => {
   if (kind === 'flowchart') {
+    if ((end === 'from' ? edge.from : edge.to) === id) return { code, index: edge.index };
     const next = rewriteFlow(code, edge.index, (chain) => {
       const groups = [...chain.groups];
       groups[end === 'from' ? 0 : 1] = [{ id, text: id }];
@@ -2354,6 +2363,17 @@ export const setEdgeEnd = (
     });
     return keepLane(next, edge.index, id, laneOfNode(splitLines(code).lines, id));
   }
+  return { code: statementEnd(code, kind, edge, end, id), index: edge.index };
+};
+
+const statementEnd = (
+  code: string,
+  kind: EditKind,
+  edge: EditEdge,
+  end: 'from' | 'to',
+  id: string
+): string => {
+  if ((end === 'from' ? edge.from : edge.to) === id) return code;
   const next = rewriteStatement(code, kind, edge, (s) => {
     // An architecture end that was a group (`g{group}:R`) now names a service.
     const group = end === 'from' ? 'groupA' : 'groupB';
@@ -2364,10 +2384,11 @@ export const setEdgeEnd = (
   const left = end === 'from' ? edge.from : edge.to;
   const declare = declarations[kind];
   const { eol, lines } = splitLines(next);
-  if (!declare || edge.line === undefined || left === '[*]' || mentioned(lines, left)) return next;
+  // Lifelines keep their order, whether the one left is still named or not.
   if (kind === 'sequence') {
-    return declareParticipant(splitLines(code).lines, lines, left, edge.line).join(eol);
+    return keepLifelines(splitLines(code).lines, lines, left, edge.line ?? 0).join(eol);
   }
+  if (!declare || edge.line === undefined || left === '[*]' || mentioned(lines, left)) return next;
   const indent = /^\s*/.exec(lines[edge.line] ?? '')?.[0] ?? '';
   lines.splice(edge.line, 0, `${indent}${declare(left)}`);
   return lines.join(eol);
@@ -2379,9 +2400,15 @@ export const setEdgeEnd = (
  * lane around it (as moveNodeToLane does), its other nodes stay behind as statements of
  * their own, and `linkStyle` follows the arrows.
  */
-const keepLane = (code: string, index: number, id: string, lane: string): string => {
+const keepLane = (
+  code: string,
+  index: number,
+  id: string,
+  lane: string
+): { code: string; index: number } => {
+  const unchanged = { code, index };
   const { eol, lines } = splitLines(code);
-  if (laneOfNode(lines, id) === lane) return code;
+  if (laneOfNode(lines, id) === lane) return unchanged;
   const flow = flowLines(lines);
   const before = flowEdges(flow);
   const edge = before.find((candidate) => candidate.index === index);
@@ -2389,7 +2416,7 @@ const keepLane = (code: string, index: number, id: string, lane: string): string
   const around = edge
     ? subgraphRanges(lines).filter(({ end, start }) => edge.line > start && edge.line < end)
     : [];
-  if (!edge || !line || around.length === 0) return code;
+  if (!edge || !line || around.length === 0) return unchanged;
   const chain = line.chains[edge.chain];
   const stay = chain.groups.flat().filter((node) => node.id !== id);
   const outer = around.reduce((a, b) => (a.start < b.start ? a : b));
@@ -2413,7 +2440,7 @@ const keepLane = (code: string, index: number, id: string, lane: string): string
   ].map((item) => item.index);
   const map = new Map(order.map((old, position) => [old, position]));
   renumberLinkStyles(lines, (old) => map.get(old));
-  return lines.join(eol);
+  return { code: lines.join(eol), index: map.get(index) ?? index };
 };
 
 /** Local: a sequence diagram's participants in the order they first appear (declared or not). */
@@ -2435,24 +2462,46 @@ const appearance = (lines: string[]): string[] => {
 };
 
 /**
- * Local: `id` declared where it stood in the order of the lifelines (`before`'s), with the
- * undeclared participants that came before it, after the last declaration above the
- * message at `line` (or the header), so no lifeline moves.
+ * Local: the lifelines in the order they had (`before`'s), the participant an arrow left
+ * included: where moving an end changed that order, the participants are declared,
+ * in that order, after the declarations above the first message (or the header).
  */
-const declareParticipant = (
-  before: string[],
-  lines: string[],
-  id: string,
-  line: number
-): string[] => {
-  const order = appearance(before);
-  const declared = (name: string) => lines.some((line) => participant(name).test(line));
-  const earlier = order.slice(0, order.indexOf(id)).filter((name) => !declared(name));
+const keepLifelines = (before: string[], lines: string[], left: string, line: number): string[] => {
+  const after = appearance(lines);
+  const target = appearance(before).filter((name) => name === left || after.includes(name));
+  if (after.join('\n') === target.join('\n')) return lines;
+  // One no message names any more: declared just after the one that named it, if that is its place.
+  if (!after.includes(left)) {
+    const tried = [...lines];
+    tried.splice(line + 1, 0, `${/^\s*/.exec(lines[line] ?? '')?.[0] ?? ''}participant ${left}`);
+    if (appearance(tried).join('\n') === target.join('\n')) return tried;
+  }
+  const first = lines.findIndex((text) => sequenceSyntax.pattern.test(text));
   const header = headerIndex(lines);
-  let at = lines.slice(0, line).findLastIndex((text) => /^\s*(?:participant|actor)\s+/.test(text));
+  let at = lines
+    .slice(0, first === -1 ? lines.length : first)
+    .findLastIndex((text) => /^\s*(?:participant|actor)\s+/.test(text));
   if (at < header) at = header;
-  const indent = /^\s*/.exec(lines[line] ?? '')?.[0] || '  ';
-  lines.splice(at + 1, 0, ...[...earlier, id].map((name) => `${indent}participant ${name}`));
+  const early = appearance(lines.slice(0, at + 1));
+  const rest = target.filter((name) => !early.includes(name));
+  // As few declarations as put them back in order: the rest follow by their first mention.
+  const count = rest.findIndex((_, n) => {
+    const declared = rest.slice(0, n);
+    const order = [
+      ...early,
+      ...declared,
+      ...after.filter((x) => ![...early, ...declared].includes(x))
+    ];
+    return order.join('\n') === target.join('\n');
+  });
+  const indent = /^\s*/.exec(lines[first] ?? '')?.[0] || '  ';
+  lines.splice(
+    at + 1,
+    0,
+    ...rest
+      .slice(0, count === -1 ? rest.length : count)
+      .map((name) => `${indent}participant ${name}`)
+  );
   return lines;
 };
 

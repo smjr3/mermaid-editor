@@ -1684,11 +1684,26 @@ describe('setEdgeEnd', () => {
     }
   });
 
+  it('keeps the lifelines in their order', async () => {
+    const code = 'sequenceDiagram\n  A->>B: hi\n  B->>C: next';
+    const moved = setEdgeEnd(code, 'sequence', await edge(code, 0), 'to', 'C');
+    expect(moved).toBe(
+      'sequenceDiagram\n  participant A\n  participant B\n  A->>C: hi\n  B->>C: next'
+    );
+    const ids = async (text: string) => (await editableObjects(text))?.items.map(({ id }) => id);
+    expect(await ids(moved)).toEqual(['A', 'B', 'C']);
+    // Nothing to put back: no declaration.
+    const plain = 'sequenceDiagram\n  A->>B: hi\n  A->>C: x';
+    expect(setEdgeEnd(plain, 'sequence', await edge(plain, 1), 'to', 'B')).toBe(
+      'sequenceDiagram\n  A->>B: hi\n  A->>B: x\n  participant C'
+    );
+  });
+
   it('keeps sequence activations paired', async () => {
     const active = 'sequenceDiagram\n  A->>+B: hi\n  B-->>-A: ok\n  participant C';
     // The receiver of `+` changes: its partner `-` goes too.
     expect(setEdgeEnd(active, 'sequence', await edge(active, 0), 'to', 'C')).toBe(
-      'sequenceDiagram\n  A->>C: hi\n  B-->>A: ok\n  participant C'
+      'sequenceDiagram\n  participant A\n  participant B\n  A->>C: hi\n  B-->>A: ok\n  participant C'
     );
     // Only the other end of `-` changes: the pair stays.
     expect(setEdgeEnd(active, 'sequence', await edge(active, 1), 'to', 'C')).toBe(

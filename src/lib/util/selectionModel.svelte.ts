@@ -57,7 +57,7 @@ import {
   renameObject,
   reverseEdge,
   serviceDetails,
-  setEdgeEnd,
+  movedEdgeEnd,
   setEdgeFields,
   setEdgeHead,
   setEdgeLabel,
@@ -735,7 +735,7 @@ class SelectionModel {
         id === edge.from ||
         id === edge.to ||
         !(['from', 'to'] as const).some((end) =>
-          renderHazard(setEdgeEnd(code, kind, edge, end, id), 'state')
+          renderHazard(movedEdgeEnd(code, kind, edge, end, id).code, 'state')
         )
     );
   }
@@ -744,16 +744,10 @@ class SelectionModel {
     const { kind, edge } = this;
     if (!kind || !edge || edge[end] === id) return;
     if (!this.endChoices.some((choice) => choice.id === id)) return;
-    const next = setEdgeEnd(inputState.code, kind, edge, end, id);
-    if (!(await this.apply(next, t('edit.updated')))) return;
+    const moved = movedEdgeEnd(inputState.code, kind, edge, end, id);
+    if (!(await this.apply(moved.code, t('edit.updated')))) return;
     // An arrow taken out of a lane (keepLane) has another number now: the selection follows it.
-    const ends = { ...edge, [end]: id };
-    const moved = (await editableEdges(next))?.items.filter(
-      (item) => item.from === ends.from && item.to === ends.to && item.label === edge.label
-    );
-    if (moved && moved.length > 0 && !moved.some((item) => item.index === edge.index)) {
-      select({ index: moved[0].index, type: 'edge' });
-    }
+    if (moved.index !== edge.index) select({ index: moved.index, type: 'edge' });
   };
   setEdgeStyle = async (style: EdgeStyle) => {
     const { kind, edge } = this;

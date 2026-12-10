@@ -23,6 +23,13 @@ const stored = async (page: Page) =>
       () => (JSON.parse(localStorage.getItem('codeStore') ?? '{}') as { code?: string }).code ?? ''
     )
     .then((code) => code.replaceAll('\r\n', '\n'));
+// The diagram is drawn and its objects are listed (a click selects one).
+const ready = async (page: Page, text: string) => {
+  await nodeByText(page, text).click();
+  await expect(page.getByTestId(TID.selectionOutline)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId(TID.selectionOutline)).toBeHidden();
+};
 const viewBox = async (page: Page) => {
   const box = await page.locator('#view').boundingBox();
   if (!box) throw new Error('no view');
@@ -80,8 +87,9 @@ test.describe('Editing on the diagram', () => {
     await expect(field).toHaveValue(t('sel.newNode'));
     await page.keyboard.type('Archive');
     await page.keyboard.press('Enter');
-    await expect.poll(() => stored(page)).toMatch(/B --> n\d/);
-    expect(await stored(page)).toContain('"Archive"');
+    // The name is applied once the shape is in the code.
+    await expect.poll(() => stored(page)).toMatch(/n\d\["Archive"\]/);
+    expect(await stored(page)).toMatch(/B --> n\d/);
   });
 
   test('a double click on the empty canvas adds a shape and opens its name', async ({
@@ -90,6 +98,7 @@ test.describe('Editing on the diagram', () => {
   }) => {
     await editPage.start(urlFor('flowchart TD\n  A[Start] --> B[End]'));
     await editPage.checkTextInView('End');
+    await ready(page, 'End');
     const view = await viewBox(page);
     await page.mouse.dblclick(view.x + 30, view.y + view.height - 30);
     const field = page.getByTestId(TID.canvasRename);
@@ -109,6 +118,7 @@ test.describe('Editing on the diagram', () => {
   }) => {
     await editPage.start(urlFor(flow));
     await editPage.checkTextInView('Pick');
+    await ready(page, 'Pick');
     const lane = page.locator('#view g.cluster').filter({ hasText: 'Stock' }).first();
     const box = await lane.boundingBox();
     if (!box) throw new Error('no lane');
@@ -192,10 +202,41 @@ test.describe('Phone width', () => {
     await editPage.checkTextInView('Pick');
   });
 
+  test('a shape added from the 設定 tab is named there, the diagram being out of sight', async ({
+    editPage,
+    page
+  }) => {
+    await editPage.start(urlFor(flow));
+    await editPage.checkTextInView('Pick');
+    await nodeByText(page, 'Pick').click();
+    await page.getByTestId(`${TID.wsNarrowTabs}-panel`).click();
+    await page.getByTestId(TID.inspAddNext).click();
+    const name = page.getByTestId(TID.inspName);
+    await expect(name).toBeFocused();
+    await page.keyboard.type('出荷');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => stored(page)).toContain('"出荷"');
+  });
+
   test('the header keeps 新規 and its items', async ({ editPage, page }) => {
     await editPage.start(urlFor(flow));
     await editPage.checkTextInView('Pick');
     await openNewMenu(page);
     await expect(page.getByTestId(TID.resetAllButton)).toBeVisible();
   });
+});
+
+test('the folded panes stay folded after a visit to phone width', async ({ editPage, page }) => {
+  await page.setViewportSize({ height: 900, width: 1400 });
+  await editPage.start(urlFor(flow));
+  await editPage.checkTextInView('Pick');
+  await page.getByTestId(TID.wsCodeCollapse).click();
+  await expect(page.getByTestId(TID.wsCodeRail)).toBeVisible();
+  await page.setViewportSize({ height: 844, width: 390 });
+  await expect(page.getByTestId(TID.wsNarrowTabs)).toBeVisible();
+  await page.setViewportSize({ height: 900, width: 1400 });
+  await expect(page.getByTestId(TID.wsCodeRail)).toBeVisible();
+  await editPage.checkTextInView('Pick');
+  await page.reload();
+  await expect(page.getByTestId(TID.wsCodeRail)).toBeVisible();
 });

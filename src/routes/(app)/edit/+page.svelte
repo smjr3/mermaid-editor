@@ -107,6 +107,22 @@
     });
   });
 
+  // At phone width the columns are gone, and when the window widens again they are made
+  // afresh: their first sizes (paneforge's defaults) must not count as the user's
+  // choice, so nothing is remembered until the stored layout is applied again.
+  let wasNarrow = untrack(() => narrow.current);
+  $effect(() => {
+    const now = narrow.current;
+    if (now === wasNarrow) return;
+    wasNarrow = now;
+    layoutReady = false;
+    if (now) return;
+    setTimeout(() => {
+      applyStoredLayout();
+      layoutReady = true;
+    });
+  });
+
   // A drag that ends remembers the widths the panes were left at.
   const onDragging = (dragging: boolean) => {
     if (dragging) return;
@@ -118,7 +134,7 @@
     setTimeout(applyStoredLayout);
     await initHandler();
     applyStoredLayout();
-    layoutReady = true;
+    layoutReady = !narrow.current;
     // Local: the loaded diagram is where undo starts; what the URL replaced is not a step back.
     codeHistory.reset(inputState.code);
     window.addEventListener('appinstalled', () => {

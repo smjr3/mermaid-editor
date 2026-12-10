@@ -41,16 +41,33 @@
     });
   });
 
-  // Not drawn (a table over the diagram, a type whose objects cannot be found): the
-  // inspector's row takes the rename, with what was typed so far.
+  // The diagram out of sight (the 表 view over it, another tab at phone width): the
+  // inspector's row takes the rename at once — the outline's box is kept while the
+  // diagram is hidden, so it says nothing about whether the field can be seen.
+  const diagramShown = () => {
+    const view = document.querySelector('#view');
+    if (!view || (view.checkVisibility && !view.checkVisibility())) return false;
+    return !document.querySelector(`[data-testid="${TID.canvasTable}"][data-mode="table"]`);
+  };
+  const toPanel = () => {
+    selection.renameIn = 'panel';
+    selection.renameSession += 1;
+  };
+  $effect(() => {
+    void selection.renameSession;
+    if (!active) return;
+    untrack(() => {
+      if (!diagramShown()) toPanel();
+    });
+  });
+
+  // Not drawn (a type whose objects cannot be found): the inspector's row takes the
+  // rename, with what was typed so far.
   $effect(() => {
     // A node still being added is drawn once it is in the code: wait for it.
     if (!active || box || model.draftLabel !== undefined) return;
     const timer = setTimeout(() => {
-      if (selection.renaming && selection.renameIn === 'canvas' && !box) {
-        selection.renameIn = 'panel';
-        selection.renameSession += 1;
-      }
+      if (selection.renaming && selection.renameIn === 'canvas' && !box) toPanel();
     }, 1500);
     return () => clearTimeout(timer);
   });

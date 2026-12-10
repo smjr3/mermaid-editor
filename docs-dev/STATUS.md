@@ -1061,23 +1061,7 @@ where the add buttons stand otherwise; in dark mode the white view is a sheet wi
 round it (the picture is unchanged). The same action appearing in the bar, the menu and the panel
 is deliberate and stays.
 
-**Working on the diagram itself (2026-12-10).** The rename is typed where the object is drawn:
-F2, a double click, Enter on an arrow, the bar's and the menu's 名前を変更 and a shape just added
-open a field over the selection (`canvas/InlineRename.svelte`, placed by `SelectionLayer` from the
-outline's box; a lane's along its top), its text selected; Enter or Tab applies it, Escape drops
-it, and the keys after it are the selection's again (Enter adds the next shape). It works with
-the inspector folded. A click into the inspector's 名前 still renames there
-(`selection.renameIn`: `canvas` or `panel`); when the selection is not drawn (the table over the
-diagram) the rename moves to the panel after 1.5 s with what was typed. A double click on the
-empty canvas of a flowchart or swimlane adds the add bar's 処理 alone, and one inside a lane or
-subgraph, below the band its name is drawn in, adds it to that lane — named at once; where it is
-drawn is mermaid's layout, never a position. 初期化 moved from the header into 新規 ▾ as
-「すべて消して最初から…」 (the same question first). The code column wraps long lines. In the
-inspector, the 文字の大きさ choices take the row's width, 「同じものを選ぶ」 stands above its
-buttons, and notes and the theme name wrap instead of being cut. **Phone width** (`max-width:
-767px`): the page is no longer 1024px wide; the three panes stay mounted and tabs at the foot
-(図 / コード / 設定, 図 first) show one; the header's buttons give their words up for their
-icons. `tests/directEdit.spec.ts`.
+**Working on the diagram itself (2026-12-10).** The rename is typed where the object is drawn: F2, a double click, Enter on an arrow, the bar's and the menu's 名前を変更 and a shape just added open a field over the selection (`canvas/InlineRename.svelte`, placed by `SelectionLayer` from the outline's box; a lane's along its top), its text selected; Enter or Tab applies it, Escape drops it, and the keys after it are the selection's again (Enter adds the next shape). It works with the inspector folded. A click into the inspector's 名前 still renames there (`selection.renameIn`: `canvas` or `panel`); when the selection is not drawn (the table over the diagram) the rename moves to the panel after 1.5 s with what was typed. A double click on the empty canvas of a flowchart or swimlane adds the add bar's 処理 alone, and one inside a lane or subgraph, below the band its name is drawn in, adds it to that lane — named at once; where it is drawn is mermaid's layout, never a position. 初期化 moved from the header into 新規 ▾ as 「すべて消して最初から…」 (the same question first). In the inspector, the 文字の大きさ choices take the row's width, 「同じものを選ぶ」 stands above its buttons, and notes and the theme name wrap instead of being cut. **Phone width** (`max-width: 767px`): the page is no longer 1024px wide; the three panes stay mounted and tabs at the foot (図 / コード / 設定, 図 first) show one; the header's buttons give their words up for their icons. `tests/directEdit.spec.ts`.
 
 ## What is open
 

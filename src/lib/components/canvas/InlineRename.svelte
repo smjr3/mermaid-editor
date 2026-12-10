@@ -44,7 +44,8 @@
   // Not drawn (a table over the diagram, a type whose objects cannot be found): the
   // inspector's row takes the rename, with what was typed so far.
   $effect(() => {
-    if (!active || box) return;
+    // A node still being added is drawn once it is in the code: wait for it.
+    if (!active || box || model.draftLabel !== undefined) return;
     const timer = setTimeout(() => {
       if (selection.renaming && selection.renameIn === 'canvas' && !box) {
         selection.renameIn = 'panel';

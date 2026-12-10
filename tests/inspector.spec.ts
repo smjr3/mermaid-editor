@@ -105,15 +105,17 @@ test.describe('Inspector', () => {
     expect(emptyBands).toBe(0);
   });
 
-  test('renames in the 名前 field on a double click, and applies it on Enter', async ({
+  test('renames over the shape on a double click, and applies it on Enter', async ({
     editPage,
     page
   }) => {
     await editPage.start(urlFor(flow));
     await editPage.checkTextInView('Pick');
     await nodeByText(page, 'Order').dblclick();
-    const name = page.getByTestId(TID.inspName);
+    // Typed where the shape is drawn, not in the panel.
+    const name = page.getByTestId(TID.canvasRename);
     await expect(name).toBeFocused();
+    await expect(page.getByTestId(TID.inspName)).not.toBeFocused();
     // The old name is selected, so typing replaces it.
     await page.keyboard.type('受注');
     await expect(name).toHaveValue('受注');
@@ -130,11 +132,12 @@ test.describe('Inspector', () => {
     await editPage.checkTextInView('Pick');
     await selectByText(page, 'Pick');
     await page.keyboard.press('F2');
-    const name = page.getByTestId(TID.inspName);
+    const name = page.getByTestId(TID.canvasRename);
     await expect(name).toBeFocused();
     await page.keyboard.type('捨てる名前');
     await page.keyboard.press('Escape');
-    await expect(name).toHaveValue('Pick');
+    await expect(name).toBeHidden();
+    await expect(page.getByTestId(TID.inspName)).toHaveValue('Pick');
     expect(await stored(page)).toBe(flow);
 
     await page.keyboard.press('F2');
@@ -150,7 +153,7 @@ test.describe('Inspector', () => {
     await editPage.checkTextInView('Pick');
     await pickObject(page, 'C');
     await page.getByTestId(TID.inspAddNext).click();
-    const name = page.getByTestId(TID.inspName);
+    const name = page.getByTestId(TID.canvasRename);
     await expect(name).toBeFocused();
     await expect(name).toHaveValue(t('sel.newNode'));
     await page.keyboard.type('出荷');
@@ -173,7 +176,7 @@ test.describe('Inspector', () => {
     await editPage.checkTextInView('Ship');
     await pickObject(page, 'B');
     await page.getByTestId(TID.inspAddBranch).click();
-    const name = page.getByTestId(TID.inspName);
+    const name = page.getByTestId(TID.canvasRename);
     await expect(name).toBeFocused();
     await page.keyboard.type('取り寄せ');
     await page.keyboard.press('Enter');
@@ -256,7 +259,7 @@ test.describe('Inspector', () => {
     await editPage.checkTextInView('Pick');
     await pickObject(page, 'Stock');
     await page.getByTestId(TID.inspLaneAdd).click();
-    await expect(page.getByTestId(TID.inspName)).toBeFocused();
+    await expect(page.getByTestId(TID.canvasRename)).toBeFocused();
     await page.keyboard.type('梱包');
     await page.keyboard.press('Enter');
     await expect
@@ -324,7 +327,7 @@ test.describe('Inspector', () => {
     await expect.poll(() => stored(page)).toContain('C(Pick)');
     await nodeByText(page, 'Pick').click({ button: 'right' });
     await page.getByTestId(`${TID.contextMenuItem}-rename`).click();
-    await expect(page.getByTestId(TID.inspName)).toBeFocused();
+    await expect(page.getByTestId(TID.canvasRename)).toBeFocused();
     await page.keyboard.press('Escape');
     expect(await stored(page)).toContain('C(Pick)');
   });

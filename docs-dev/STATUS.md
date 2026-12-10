@@ -22,7 +22,7 @@ The standing constraints, which shape almost every decision recorded here:
 - **Keep the upstream delta small.** Prefer a feature flag or a wrapper over deleting or
   rewriting upstream code, so a future upstream merge takes their side and re-applies ours.
 - **Keep the boundary explicit.** `docs-dev/UPSTREAM.md` holds a regenerated inventory of
-  every locally changed path — currently **387**.
+  every locally changed path — currently **389**.
 - Public on GitHub and published to npmjs.org by `.github/workflows/publish.yml`
   (`PACKAGING.md`); it builds into a static site that any static host can serve, with a GitLab Pages example in `docs-dev/GITLAB-PAGES.md`.
 - Deployed to GitHub Pages at <https://smjr3.github.io/mermaid-editor/> on every push to `master` by
@@ -579,8 +579,8 @@ only the items listed under "Removed" below went. Where each of the 96 inventori
 went was audited item by item at the merge; the result is in the PR that introduced the layout.
 
 - **Header** (`Navbar.svelte`): the app icon and 「Mermaid Live Editor」, 元に戻す / やり直す, then
-  「新規 ▾」 (two items, 形式から作る… and サンプルから作る…), 「共有」 and 「書き出す」, then 使い方,
-  履歴, 初期化 and light/dark. The Mermaid Chart buttons appear only with their feature flag. The
+  「新規 ▾」 (形式から作る…, サンプルから作る… and, since 2026-12-10, 初期化 as すべて消して最初から…),
+  「共有」 and 「書き出す」, then 使い方, 履歴 and light/dark. The Mermaid Chart buttons appear only with their feature flag. The
   mermaid and editor versions, the repository and docs links and privacy are on the last page
   of 使い方 (`VersionInfo.svelte`). 初期化 (`ResetAllButton.svelte`) asks, then replaces the
   input state with `defaultState`; History keeps its own stores.
@@ -588,7 +588,7 @@ went was audited item by item at the merge; the result is in the PR that introdu
   on the config tab; a footer line that says whether there is a syntax error, else that F2 renames
   an ID everywhere. It folds to a thin rail (`editorCodeCollapsed`) and is never swapped to the
   other side. Monaco is the editor; `MobileEditor.svelte` stays mounted by upstream's
-  `Editor.svelte` for narrow windows but the layout is not designed for phones any more.
+  `Editor.svelte` for narrow windows; a phone-width window shows one pane at a time (see "Working on the diagram itself").
 - **Diagram column** (`canvas/CanvasPane.svelte`): the add bar across the top
   (`InsertBar.svelte`), whose items depend on the diagram type — for flowcharts and swimlanes
   処理, 分岐, 開始・終了, レーン (グループ), 矢印 and その他 ▾ (the other shapes and the old Add
@@ -1060,6 +1060,24 @@ its ✓ at the end rather than indenting the word; the selection bar keeps 追�
 where the add buttons stand otherwise; in dark mode the white view is a sheet with a dark margin
 round it (the picture is unchanged). The same action appearing in the bar, the menu and the panel
 is deliberate and stays.
+
+**Working on the diagram itself (2026-12-10).** The rename is typed where the object is drawn:
+F2, a double click, Enter on an arrow, the bar's and the menu's 名前を変更 and a shape just added
+open a field over the selection (`canvas/InlineRename.svelte`, placed by `SelectionLayer` from the
+outline's box; a lane's along its top), its text selected; Enter or Tab applies it, Escape drops
+it, and the keys after it are the selection's again (Enter adds the next shape). It works with
+the inspector folded. A click into the inspector's 名前 still renames there
+(`selection.renameIn`: `canvas` or `panel`); when the selection is not drawn (the table over the
+diagram) the rename moves to the panel after 1.5 s with what was typed. A double click on the
+empty canvas of a flowchart or swimlane adds the add bar's 処理 alone, and one inside a lane or
+subgraph, below the band its name is drawn in, adds it to that lane — named at once; where it is
+drawn is mermaid's layout, never a position. 初期化 moved from the header into 新規 ▾ as
+「すべて消して最初から…」 (the same question first). The code column wraps long lines. In the
+inspector, the 文字の大きさ choices take the row's width, 「同じものを選ぶ」 stands above its
+buttons, and notes and the theme name wrap instead of being cut. **Phone width** (`max-width:
+767px`): the page is no longer 1024px wide; the three panes stay mounted and tabs at the foot
+(図 / コード / 設定, 図 first) show one; the header's buttons give their words up for their
+icons. `tests/directEdit.spec.ts`.
 
 ## What is open
 

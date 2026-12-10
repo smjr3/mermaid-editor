@@ -29,13 +29,17 @@
   let aiPromptPopupElement: HTMLDivElement | undefined = $state();
   let editor: monaco.editor.IStandaloneCodeEditor | undefined;
   let editorOptions = {
+    // Local: the margin only hosts the AI prompt button.
+    glyphMargin: env.isEnabledAiFeatures,
+    lineNumbersMinChars: 4,
     minimap: {
       enabled: false
     },
     overviewRulerLanes: 0,
-    // Local: the margin only hosts the AI prompt button.
-    glyphMargin: env.isEnabledAiFeatures,
-    lineNumbersMinChars: 4
+    // Local: the code column is narrow beside the diagram; long lines wrap (indented like
+    // their start) rather than running out of sight. Line numbers are unchanged.
+    wordWrap: 'on',
+    wrappingIndent: 'indent'
   } satisfies monaco.editor.IStandaloneEditorConstructionOptions;
   let currentText = '';
   let isUpdatingFromState = false;

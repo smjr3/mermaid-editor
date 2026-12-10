@@ -38,7 +38,6 @@ test.describe('Header', () => {
       TID.wsExportButton,
       TID.helpButton,
       TID.wsHistoryButton,
-      TID.resetAllButton,
       TID.themeToggleButton
     ];
     const xs: number[] = [];
@@ -54,6 +53,9 @@ test.describe('Header', () => {
       await expect(headerActions(page).getByTestId(id)).toBeVisible();
     }
 
+    // 初期化 is not a header button of its own: it is the last item of 新規 ▾.
+    await expect(header.getByTestId(TID.resetAllButton)).toBeHidden();
+
     // Gone: the language button, the command search, the old share button and menu.
     for (const id of ['locale-toggle-button', 'command-button', 'share-button']) {
       await expect(page.getByTestId(id), id).toHaveCount(0);
@@ -62,14 +64,18 @@ test.describe('Header', () => {
     await expect(page.getByTestId('command-palette')).toHaveCount(0);
   });
 
-  test('新規 offers exactly two items, each opening its tab of the new-diagram dialog', async ({
+  test('新規 offers two ways to start and, after them, 初期化; each opens its dialog', async ({
     editPage,
     page
   }) => {
     await editPage.checkTextInView('Car');
     await openNewMenu(page);
     const menu = page.getByTestId(TID.wsNewFromType).locator('..');
-    await expect(menu.getByRole('button')).toHaveCount(2);
+    await expect(menu.getByRole('button')).toHaveCount(3);
+    await expect(menu.getByRole('button').last()).toHaveAttribute(
+      'data-testid',
+      TID.resetAllButton
+    );
     await expect(page.getByTestId(TID.wsNewFromType)).toHaveText(t('ws.newFromType'));
     await expect(page.getByTestId(TID.wsNewFromSample)).toHaveText(t('ws.newFromSample'));
 
@@ -171,13 +177,19 @@ test.describe('Header', () => {
     await page.evaluate((value) => localStorage.setItem('manualHistoryStore', value), seeded);
 
     // Cancelling changes nothing.
+    await openNewMenu(page);
     await page.getByTestId(TID.resetAllButton).click();
+    // The menu closes; the question stays.
+    await expect(page.getByTestId(TID.wsNewFromType)).toBeHidden();
     await expect(page.getByTestId(TID.resetAllDialog)).toBeVisible();
     await page.getByTestId(TID.resetAllCancel).click();
     await expect(page.getByTestId(TID.resetAllDialog)).toBeHidden();
     await editPage.checkTextInView('Extra node');
 
+    await openNewMenu(page);
     await page.getByTestId(TID.resetAllButton).click();
+    // The menu closes; the question stays.
+    await expect(page.getByTestId(TID.wsNewFromType)).toBeHidden();
     await page.getByTestId(TID.resetAllConfirm).click();
     await expect(page.getByTestId(TID.resetAllDialog)).toBeHidden();
     await editPage.checkTextInView('Car');

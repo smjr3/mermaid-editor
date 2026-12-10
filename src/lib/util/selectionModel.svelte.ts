@@ -370,11 +370,15 @@ class SelectionModel {
 
   /** Opens the inline rename's draft on the selection, or on the node being added. */
   startDraft = () => {
+    // Already open on the same target (the rename moved from the diagram to the
+    // inspector): what was typed so far stays.
+    const open = this.draft;
     if (this.draftLabel !== undefined) {
-      this.draft = { name: this.draftLabel, target: 'adding' };
+      if (open?.target !== 'adding') this.draft = { name: this.draftLabel, target: 'adding' };
       return;
     }
     const target = selection.current;
+    if (open && open.target !== 'adding' && sameSelection(open.target, target)) return;
     this.draft = target && { name: this.labelOf(target), target };
   };
 

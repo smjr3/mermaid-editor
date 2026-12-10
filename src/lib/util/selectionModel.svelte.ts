@@ -57,6 +57,7 @@ import {
   renameObject,
   reverseEdge,
   serviceDetails,
+  movedEdgeEnd,
   setEdgeFields,
   setEdgeHead,
   setEdgeLabel,
@@ -88,9 +89,11 @@ import {
   canConnect,
   colorSyntaxFor,
   connect,
+  edgeEndChoices,
   neighbour,
   reverseDuplicates,
-  type Added
+  type Added,
+  type EndChoice
 } from './selectionActions';
 import {
   clearSelection,
@@ -104,6 +107,7 @@ import {
   type Selected
 } from './selection.svelte';
 import { applyToolEdit, editsBlocked } from './codeHealth.svelte';
+import { renderHazard } from './codeError';
 import { inputState, updateCode } from './state.svelte';
 
 /** Why an id rename was refused, as F2 in the code says it. */
@@ -717,6 +721,33 @@ class SelectionModel {
       return;
     }
     await this.apply(reverseEdge(inputState.code, kind, edge), t('edit.updated'));
+  };
+  /** Local: where the selected arrow's ends can go (出元 / 出先), as selectionActions.ts lists them. */
+  get endChoices(): EndChoice[] {
+    const { kind, edge } = this;
+    const choices = edgeEndChoices(kind, this.objects?.items ?? [], edge);
+    if (kind !== 'state' || !edge) return choices;
+    // A transition inside a composite state may not name that state (renderHazard).
+    const code = inputState.code;
+    if (renderHazard(code, 'state')) return choices;
+    return choices.filter(
+      ({ id }) =>
+        id === edge.from ||
+        id === edge.to ||
+        !(['from', 'to'] as const).some((end) =>
+          renderHazard(movedEdgeEnd(code, kind, edge, end, id).code, 'state')
+        )
+    );
+  }
+  /** Local: the selected arrow starting at, or leading to, another object. */
+  setEdgeEnd = async (end: 'from' | 'to', id: string) => {
+    const { kind, edge } = this;
+    if (!kind || !edge || edge[end] === id) return;
+    if (!this.endChoices.some((choice) => choice.id === id)) return;
+    const moved = movedEdgeEnd(inputState.code, kind, edge, end, id);
+    if (!(await this.apply(moved.code, t('edit.updated')))) return;
+    // An arrow taken out of a lane (keepLane) has another number now: the selection follows it.
+    if (moved.index !== edge.index) select({ index: moved.index, type: 'edge' });
   };
   setEdgeStyle = async (style: EdgeStyle) => {
     const { kind, edge } = this;

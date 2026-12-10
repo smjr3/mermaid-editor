@@ -1,7 +1,7 @@
 import { TID } from '$/constants';
 import type { Page } from '@playwright/test';
 import { formField, formMessage, openForm, submitForm, viewMode } from './helpers/canvas';
-import { crumb, openTab, pickEdge, renameTo, toRoot } from './helpers/inspector';
+import { crumb, edgeEnds, openTab, pickEdge, renameTo, toRoot } from './helpers/inspector';
 import { openNewDialog } from './helpers/newDlg';
 import { expect, t, test } from './test';
 
@@ -241,7 +241,7 @@ test.describe('QA findings, second pass', () => {
     await create(page, 'c4');
     await editPage.checkTextInView('使う');
     await page.locator('#view svg text', { hasText: '使う' }).click();
-    await expect(page.getByTestId(TID.inspEdgeEnds)).toContainText('利用者 → システム');
+    await expect(edgeEnds(page)).toHaveText(['利用者', 'システム']);
     await page.getByTestId(TID.inspEdgeReverse).click();
     await expect.poll(() => stored(page)).toContain('Rel(el2, el1, "使う")');
   });
@@ -318,7 +318,7 @@ test.describe('QA findings, second pass', () => {
       });
       // A couple of pixels off the line still counts.
       await page.mouse.click(point.x + 2, point.y + 2);
-      await expect(page.getByTestId(TID.inspEdgeEnds)).toContainText('顧客 → 注文');
+      await expect(edgeEnds(page)).toHaveText(['顧客', '注文']);
     });
   });
 

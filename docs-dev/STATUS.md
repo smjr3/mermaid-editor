@@ -625,7 +625,7 @@ went was audited item by item at the merge; the result is in the PR that introdu
   colours), 文字の大きさ (size, bold, reset), アイコン, レーン, ID (renames everywhere, as F2), つながり
   (one row per arrow: its glyph or label selects the arrow, the neighbour's name selects that
   node), 同じものを選ぶ, ＋次 / ＋分岐 / ここから矢印 / 削除, and the class members, ER attributes and the
-  other per-type fields of the old Edit card (`ObjectFields.svelte`); 矢印 — ends, ラベル, 線 (実線 /
+  other per-type fields of the old Edit card (`ObjectFields.svelte`); 矢印 — つなぐ (two lists, 出元 → 出先: either end moves to another object, everything else about the arrow kept — label, line, number, colour; a flowchart node the arrow leaves keeps its shape as a statement of its own; sequence activations stay paired; a state diagram also offers `[*]`; `setEdgeEnd`, also 出元 ▾ / 出先 ▾ on the bar and in the right-click menu), ラベル, 線 (実線 /
   点線 / 太線), 矢じり (先だけ / 両方 / なし: 両方 is new, `A <--> B`, `<-.->`, `<==>`, `x--x`, a class
   `<|--|>`, an architecture `<-->`, a sequence `<<->>`; offered only where the type can draw it, so
   not for block diagrams), 色, 同じものを選ぶ, 向きを反転, 削除; several items — the multi view

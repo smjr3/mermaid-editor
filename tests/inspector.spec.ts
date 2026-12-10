@@ -6,6 +6,7 @@ import {
   backToRoot,
   closeSelection,
   crumb,
+  edgeEnds,
   expectAtRoot,
   expectSelected,
   field,
@@ -76,8 +77,27 @@ test.describe('Inspector', () => {
       .first()
       .click();
     await expect(crumb(page)).toHaveText(t('insp.crumb.edge'));
-    await expect(page.getByTestId(TID.inspEdgeEnds)).toContainText('Check');
-    await expect(page.getByTestId(TID.inspEdgeEnds)).toContainText('Pick');
+    await expect(edgeEnds(page)).toHaveText(['Check', 'Pick']);
+  });
+
+  test('moves an arrow’s ends with the 出元 / 出先 lists', async ({ editPage, page }) => {
+    await editPage.start(urlFor(flow));
+    await editPage.checkTextInView('Pick');
+    await pickEdge(page, 1);
+    await expect(edgeEnds(page)).toHaveText(['Check', 'Pick']);
+    // The lists offer the shapes, not the lanes.
+    await expect(page.getByTestId(TID.inspEdgeTo).locator('option')).toHaveText([
+      'Order',
+      'Check',
+      'Pick'
+    ]);
+    await page.getByTestId(TID.inspEdgeFrom).selectOption('A');
+    await expect.poll(() => stored(page)).toContain('A --> C');
+    await expect(edgeEnds(page)).toHaveText(['Order', 'Pick']);
+    await page.getByTestId(TID.inspEdgeTo).selectOption('B');
+    await expect.poll(() => stored(page)).toMatch(/\n {2}A --> B$/);
+    // C keeps its box in its lane though no arrow names it any more.
+    expect(await stored(page)).toContain('    C[Pick]');
   });
 
   test('shows a gantt task with its own rows', async ({ editPage, page }) => {

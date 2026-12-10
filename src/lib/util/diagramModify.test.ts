@@ -14,6 +14,7 @@ import {
   renameObject,
   reverseEdge,
   serviceDetails,
+  setEdgeEnd,
   setEdgeFields,
   setEdgeHead,
   setEdgeLabel,
@@ -1539,5 +1540,183 @@ describe('icon node background and label position', () => {
     expect(setNodeIconOptions(framed, 'A', { form: 'none', pos: 'b' })).toBe(code);
     expect(setNodeIconOptions('flowchart LR\n  B[Box]', 'B', { form: 'circle' })).toBeUndefined();
     expect(setNodeIconOptions(code, 'A', { form: 'star' })).toBeUndefined();
+  });
+});
+
+describe('setEdgeEnd', () => {
+  it('moves a flowchart arrow end, keeping its label, line, number and colour', async () => {
+    const moved = setEdgeEnd(lanes, 'flowchart', await edge(lanes, 2), 'to', 'B');
+    expect(moved).toContain('  C -->|yes| B');
+    // D's shape stays where the arrow named it, so the diamond is still drawn.
+    expect(moved).toContain('  D{In stock?}');
+    expect(moved).toContain('linkStyle 1 stroke:#d64545');
+    await expect(typeOf(moved)).resolves.toBe('swimlane');
+    expect((await editableEdges(moved))?.items[2]).toMatchObject({
+      from: 'C',
+      label: 'yes',
+      to: 'B'
+    });
+
+    const from = setEdgeEnd(lanes, 'flowchart', await edge(lanes, 4), 'from', 'C');
+    expect(from).toContain('  C ==> B');
+    expect((await editableEdges(from))?.items.map(({ from, to }) => `${from}>${to}`)).toEqual([
+      'A>B',
+      'A>C',
+      'C>D',
+      'D>A',
+      'C>B'
+    ]);
+  });
+
+  it('keeps the shape of a node an arrow leaves, in a chain too', async () => {
+    const code = 'flowchart LR\n  A[Start] --> B(Next) --> C\n  D';
+    const first = setEdgeEnd(code, 'flowchart', await edge(code, 0), 'from', 'D');
+    expect(first).toBe('flowchart LR\n  A[Start]\n  D --> B(Next)\n  B --> C\n  D');
+    await expect(typeOf(first)).resolves.toBe('flowchart-v2');
+    // B's shape moves to its next mention in the chain.
+    const second = setEdgeEnd(code, 'flowchart', await edge(code, 0), 'to', 'C');
+    expect(second).toBe('flowchart LR\n  A[Start] --> C\n  B(Next) --> C\n  D');
+    // A bare end that is named elsewhere leaves no statement behind.
+    const bare = 'flowchart LR\n  A --> B\n  B --> C';
+    expect(setEdgeEnd(bare, 'flowchart', await edge(bare, 1), 'from', 'A')).toBe(
+      'flowchart LR\n  A --> B\n  A --> C'
+    );
+    expect(setEdgeEnd(bare, 'flowchart', await edge(bare, 1), 'from', 'B')).toBe(bare);
+    // A self-loop: the shape stays with the end that still names the node.
+    const loop = 'flowchart LR\n  A[Custom label] --> A\n  B';
+    expect(setEdgeEnd(loop, 'flowchart', await edge(loop, 0), 'from', 'B')).toBe(
+      'flowchart LR\n  B --> A[Custom label]\n  B'
+    );
+    expect(setEdgeEnd(loop, 'flowchart', await edge(loop, 0), 'to', 'B')).toBe(
+      'flowchart LR\n  A[Custom label] --> B\n  B'
+    );
+  });
+
+  it('moves the ends of the other types', async () => {
+    const state = 'stateDiagram-v2\n  [*] --> Idle\n  Idle --> Busy : go\n  Busy --> Done';
+    expect(setEdgeEnd(state, 'state', await edge(state, 1), 'to', 'Done')).toContain(
+      '  Idle --> Done : go'
+    );
+    expect(setEdgeEnd(state, 'state', await edge(state, 2), 'to', '[*]')).toContain(
+      '  Busy --> [*]'
+    );
+    const cls = 'classDiagram\n  Animal <|-- Dog\n  Animal "1" --> "*" Cat : owns';
+    expect(setEdgeEnd(cls, 'class', await edge(cls, 1), 'to', 'Dog')).toContain(
+      '  Animal "1" --> "*" Dog : owns'
+    );
+    const er = 'erDiagram\n  A ||--o{ B : has\n  C';
+    expect(setEdgeEnd(er, 'er', await edge(er, 0), 'from', 'C')).toContain('  C ||--o{ B : "has"');
+    const arch =
+      'architecture-beta\n  group g(cloud)[G]\n  service a(server)[A] in g\n  service b(server)[B]\n  service c(server)[C]\n  a{group}:R --> L:b';
+    const archMoved = setEdgeEnd(arch, 'architecture', await edge(arch, 0), 'from', 'c');
+    expect(archMoved).toContain('  c:R --> L:b');
+    await expect(typeOf(archMoved)).resolves.toBe('architecture');
+    const c4 =
+      'C4Context\n  Person(a, "A")\n  System(b, "B")\n  System(c, "C")\n  Rel(a, b, "uses", "HTTPS")';
+    expect(setEdgeEnd(c4, 'c4', await edge(c4, 0), 'to', 'c')).toContain(
+      '  Rel(a, c, "uses", "HTTPS")'
+    );
+  });
+
+  it('keeps every node in its own lane', async () => {
+    const code =
+      'flowchart LR\n  subgraph L1\n    A --> B\n  end\n  subgraph L2\n    C\n  end\n  B --> C\n  linkStyle 0 stroke:#f00';
+    const moved = setEdgeEnd(code, 'flowchart', await edge(code, 0), 'to', 'C');
+    expect(moved).toBe(
+      'flowchart LR\n  subgraph L1\n    A\n  end\n  A --> C\n  subgraph L2\n    C\n  end\n  B --> C\n  linkStyle 0 stroke:#f00'
+    );
+    // mermaid's own lanes: C stays in L2, A in L1; B, no longer named in L1, has none.
+    const db = (await mermaid.mermaidAPI.getDiagramFromText(moved)).db as unknown as {
+      getSubGraphs: () => { id: string; nodes: string[] }[];
+    };
+    const lanes = Object.fromEntries(db.getSubGraphs().map(({ id, nodes }) => [id, nodes]));
+    expect(lanes).toEqual({ L1: ['A'], L2: ['C'] });
+    // A twin arrow with the same ends keeps its own colour.
+    const twins =
+      'flowchart LR\n  subgraph G\n    subgraph L1\n      A --> B\n    end\n    subgraph L2\n      A -.->|other| C\n    end\n  end\n  linkStyle 0 stroke:red\n  linkStyle 1 stroke:blue';
+    const swapped = setEdgeEnd(twins, 'flowchart', await edge(twins, 0), 'to', 'C');
+    expect(swapped).toContain('  A --> C\n  linkStyle 1 stroke:red\n  linkStyle 0 stroke:blue');
+    expect((await editableEdges(swapped))?.items.map(({ label }) => label)).toEqual(['other', '']);
+    // A node in the same lane: the arrow stays where it is.
+    const same = 'flowchart LR\n  subgraph L1\n    A --> B\n    D\n  end';
+    expect(setEdgeEnd(same, 'flowchart', await edge(same, 0), 'to', 'D')).toBe(
+      'flowchart LR\n  subgraph L1\n    B\n    A --> D\n    D\n  end'
+    );
+  });
+
+  it('keeps an object only the arrow declared', async () => {
+    const cases: [string, number, 'from' | 'to', string, string][] = [
+      ['stateDiagram-v2\n  A --> B\n  C', 0, 'from', 'C', '  A\n  C --> B'],
+      [
+        'sequenceDiagram\n  A->>B: hi\n  participant C',
+        0,
+        'to',
+        'C',
+        'sequenceDiagram\n  participant A\n  participant B\n  A->>C: hi\n  participant C'
+      ],
+      // A declared lifeline before it keeps its place.
+      [
+        'sequenceDiagram\n  participant X\n  X->>B: hi\n  participant C',
+        0,
+        'to',
+        'C',
+        'sequenceDiagram\n  participant X\n  participant B\n  X->>C: hi\n  participant C'
+      ],
+      ['classDiagram\n  A --> B\n  class C', 0, 'to', 'C', '  class B\n  A --> C'],
+      ['erDiagram\n  A ||--o{ B : has\n  C', 0, 'from', 'C', '  A\n  C ||--o{ B : "has"'],
+      ['block-beta\n  a b c\n  a --> b', 0, 'to', 'c', '  a --> c']
+    ];
+    for (const [code, index, end, id, expected] of cases) {
+      const kind = editKind(code) ?? 'state';
+      const result = setEdgeEnd(code, kind, await edge(code, index), end, id);
+      expect(result).toContain(expected);
+      if (kind === 'sequence') {
+        // The lifelines stay in their order.
+        const ids = async (text: string) =>
+          (await editableObjects(text))?.items.map(({ id }) => id);
+        expect(await ids(result)).toEqual(await ids(code));
+      }
+      await expect(typeOf(result)).resolves.toBe(await typeOf(code));
+      // Nothing was lost: the same objects as before.
+      expect((await editableObjects(result))?.items.map(({ id }) => id).sort()).toEqual(
+        (await editableObjects(code))?.items.map(({ id }) => id).sort()
+      );
+    }
+  });
+
+  it('keeps the lifelines in their order', async () => {
+    const code = 'sequenceDiagram\n  A->>B: hi\n  B->>C: next';
+    const moved = setEdgeEnd(code, 'sequence', await edge(code, 0), 'to', 'C');
+    expect(moved).toBe(
+      'sequenceDiagram\n  participant A\n  participant B\n  A->>C: hi\n  B->>C: next'
+    );
+    const ids = async (text: string) => (await editableObjects(text))?.items.map(({ id }) => id);
+    expect(await ids(moved)).toEqual(['A', 'B', 'C']);
+    // A note names a lifeline too.
+    const noted = 'sequenceDiagram\n  Note over X: note\n  A->>B: hi\n  participant C';
+    const after = setEdgeEnd(noted, 'sequence', await edge(noted, 0), 'to', 'C');
+    expect((await ids(after))?.filter((id) => !id.startsWith('line:'))).toEqual([
+      'X',
+      'A',
+      'B',
+      'C'
+    ]);
+    // Nothing to put back: no declaration.
+    const plain = 'sequenceDiagram\n  A->>B: hi\n  A->>C: x';
+    expect(setEdgeEnd(plain, 'sequence', await edge(plain, 1), 'to', 'B')).toBe(
+      'sequenceDiagram\n  A->>B: hi\n  A->>B: x\n  participant C'
+    );
+  });
+
+  it('keeps sequence activations paired', async () => {
+    const active = 'sequenceDiagram\n  A->>+B: hi\n  B-->>-A: ok\n  participant C';
+    // The receiver of `+` changes: its partner `-` goes too.
+    expect(setEdgeEnd(active, 'sequence', await edge(active, 0), 'to', 'C')).toBe(
+      'sequenceDiagram\n  participant A\n  participant B\n  A->>C: hi\n  B-->>A: ok\n  participant C'
+    );
+    // Only the other end of `-` changes: the pair stays.
+    expect(setEdgeEnd(active, 'sequence', await edge(active, 1), 'to', 'C')).toBe(
+      'sequenceDiagram\n  A->>+B: hi\n  B-->>-C: ok\n  participant C'
+    );
   });
 });

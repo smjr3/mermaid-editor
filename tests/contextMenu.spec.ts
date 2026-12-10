@@ -121,6 +121,22 @@ test.describe('Context menu', () => {
     await expect.poll(() => code(page)).toMatch(/B@\{ shape: cyl, label: "Middle" \}/);
   });
 
+  test('on an arrow: 出元 ▸ and 出先 ▸ move its ends', async ({ page }) => {
+    await edgeLabel(page, 'yes').click({ button: 'right' });
+    await openMenuSub(page, 'edgeFrom');
+    await expect(menuChoice(page, 'edgeFrom', 'A')).toHaveAttribute('aria-checked', 'true');
+    await menuChoice(page, 'edgeFrom', 'D').click();
+    await expect(menu(page)).toBeHidden();
+    await expect.poll(() => code(page)).toContain('D -->|yes| B');
+    // A keeps its box though no arrow names it any more.
+    expect(await code(page)).toContain('A[Start]');
+
+    await edgeLabel(page, 'yes').click({ button: 'right' });
+    await openMenuSub(page, 'edgeTo');
+    await menuChoice(page, 'edgeTo', 'C').click();
+    await expect.poll(() => code(page)).toContain('D -->|yes| C');
+  });
+
   test('on an arrow: 線の種類 ▸ 点線, 矢じり ▸ なし, 長さ ▸ 長め', async ({ page }) => {
     await edgeLabel(page, 'yes').click({ button: 'right' });
     await expect(header(page)).toContainText(t('sel.edge'));

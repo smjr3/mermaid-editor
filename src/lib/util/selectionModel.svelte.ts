@@ -57,6 +57,7 @@ import {
   renameObject,
   reverseEdge,
   serviceDetails,
+  setEdgeEnd,
   setEdgeFields,
   setEdgeHead,
   setEdgeLabel,
@@ -88,9 +89,11 @@ import {
   canConnect,
   colorSyntaxFor,
   connect,
+  edgeEndChoices,
   neighbour,
   reverseDuplicates,
-  type Added
+  type Added,
+  type EndChoice
 } from './selectionActions';
 import {
   clearSelection,
@@ -717,6 +720,17 @@ class SelectionModel {
       return;
     }
     await this.apply(reverseEdge(inputState.code, kind, edge), t('edit.updated'));
+  };
+  /** Local: where the selected arrow's ends can go (出元 / 出先), as selectionActions.ts lists them. */
+  get endChoices(): EndChoice[] {
+    return edgeEndChoices(this.kind, this.objects?.items ?? [], this.edge);
+  }
+  /** Local: the selected arrow starting at, or leading to, another object. */
+  setEdgeEnd = async (end: 'from' | 'to', id: string) => {
+    const { kind, edge } = this;
+    if (!kind || !edge || edge[end] === id) return;
+    if (!this.endChoices.some((choice) => choice.id === id)) return;
+    await this.apply(setEdgeEnd(inputState.code, kind, edge, end, id), t('edit.updated'));
   };
   setEdgeStyle = async (style: EdgeStyle) => {
     const { kind, edge } = this;

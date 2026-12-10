@@ -136,3 +136,7 @@ export const renameTo = async (page: Page, testID: string, name: string): Promis
   await input.fill(name);
   await input.press('Enter');
 };
+
+/** The names the selected arrow's 出元 and 出先 lists show (the ends of 「つなぐ」). */
+export const edgeEnds = (page: Page) =>
+  page.getByTestId(TID.inspEdgeEnds).locator('option:checked');

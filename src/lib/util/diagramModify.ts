@@ -691,24 +691,44 @@ const rewriteFlowEdge = (
   const expanded = expandChain(chain);
   const changed = change(expanded[position]);
   let removedLink = '';
-  if (changed) {
-    expanded[position] = changed;
-  } else {
-    // Deleted: a shape its nodes carried moves to their next mention, or stays as a statement.
-    const [removed] = expanded.splice(position, 1);
-    removedLink = removed.links[0] ?? '';
+  // A shape the nodes it no longer names carried moves to their next mention, or stays
+  // as a statement of its own (where the arrow was), so the node keeps its shape.
+  const keep = (gone: NodeRef[]) => {
     const left: Chain[] = [];
-    for (const node of removed.groups.flat()) {
+    for (const node of gone) {
       const later = expanded.flatMap((c) => c.groups.flat()).find((n) => n.id === node.id);
       if (later && hasShape(node)) later.text = node.text;
       else if (!later) left.push({ groups: [[node]], links: [] });
     }
     expanded.splice(position, 0, ...left);
+    return new Set(left.map((c) => c.groups[0][0].id));
+  };
+  let leftIds = new Set<string>();
+  if (changed) {
+    // Local: an end moved to another node (setEdgeEnd) leaves the old node behind.
+    const [before] = expanded.splice(position, 1, changed);
+    const named = new Set(changed.groups.flat().map(({ id }) => id));
+    const gone = before.groups.flat().filter(({ id }) => !named.has(id));
+    if (gone.length > 0) {
+      expanded.splice(position, 1);
+      leftIds = keep(gone);
+      expanded.splice(position + leftIds.size, 0, changed);
+    }
+  } else {
+    // Deleted.
+    const [removed] = expanded.splice(position, 1);
+    removedLink = removed.links[0] ?? '';
+    leftIds = keep(removed.groups.flat());
   }
   const chains = [...line.chains];
   chains.splice(edge.chain, 1, ...expanded);
   const bare = writeChains(lines, new Map([[line.index, { chains, indent: line.indent }]]));
-  if (!changed) {
+  if (changed) {
+    dropRedundantBare(
+      lines,
+      bare.filter(({ id }) => leftIds.has(id))
+    );
+  } else {
     dropRedundantBare(lines, bare);
     renumberLinkStyles(lines, afterRemoving(new Set([index])));
     // Local: the arrow's `id@{ … }` statement goes with it; left alone it would draw a node.
@@ -2266,7 +2286,9 @@ const rewriteStatement = (
   if (!syntax || !match || edge.line === undefined) return code;
   const statement = syntax.parse(match);
   const next = change(statement, syntax);
-  if (kind === 'sequence' && (!next || next.from !== statement.from)) {
+  // `+` activates the receiver, `-` deactivates the sender: the marker goes when that end does.
+  const marked = statement.parts.mark === '+' ? 'to' : 'from';
+  if (kind === 'sequence' && (!next || next[marked] !== statement[marked])) {
     unpairActivation(lines, edge.line, statement);
     if (next) next.parts = { ...next.parts, mark: '' };
   }
@@ -2303,6 +2325,34 @@ export const reverseEdge = (code: string, kind: EditKind, edge: EditEdge): strin
         links: chain.links
       }))
     : rewriteStatement(code, kind, edge, (s, syntax) => syntax.reverse(s));
+
+/**
+ * Local: the arrow starting at (`from`) or leading to (`to`) another object, everything
+ * else about it (label, line, head, colour, number) kept. A flowchart node the arrow
+ * leaves keeps its shape (moved to its next mention, or as a statement of its own).
+ */
+export const setEdgeEnd = (
+  code: string,
+  kind: EditKind,
+  edge: EditEdge,
+  end: 'from' | 'to',
+  id: string
+): string => {
+  if ((end === 'from' ? edge.from : edge.to) === id) return code;
+  if (kind === 'flowchart') {
+    return rewriteFlow(code, edge.index, (chain) => {
+      const groups = [...chain.groups];
+      groups[end === 'from' ? 0 : 1] = [{ id, text: id }];
+      return { groups, links: chain.links };
+    });
+  }
+  return rewriteStatement(code, kind, edge, (s) => {
+    // An architecture end that was a group (`g{group}:R`) now names a service.
+    const group = end === 'from' ? 'groupA' : 'groupB';
+    const parts = group in s.parts ? { ...s.parts, [group]: '' } : s.parts;
+    return { ...s, [end]: id, parts };
+  });
+};
 
 /** The arrow drawn solid, dotted or thick. */
 export const setEdgeStyle = (

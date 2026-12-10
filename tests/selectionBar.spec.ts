@@ -129,7 +129,7 @@ test.describe('Selection bar', () => {
     await expect(outlines(page)).toHaveAttribute('data-selected', 'edge-0');
     await expect
       .poll(() => allCmds(page))
-      .toEqual(['color', 'line', 'selectSame', 'reverse', 'delete']);
+      .toEqual(['color', 'line', 'selectSame', 'edgeFrom', 'edgeTo', 'reverse', 'delete']);
 
     // Several: only what applies to all of them.
     await node(page, 'Left').click();
@@ -372,5 +372,22 @@ test.describe('Selection bar', () => {
     // Back at the wide window everything but perhaps the last few is on the bar.
     await page.setViewportSize({ height: 900, width: 1400 });
     await expect.poll(async () => (await barCmds(page)).length).toBeGreaterThan(onBar.length);
+  });
+
+  test('出元 / 出先 move an arrow to other shapes, keeping its label', async ({ page }) => {
+    await edge(page, 'one').click();
+    await cmd(page, 'edgeTo');
+    const to = popover(page, 'edgeTo');
+    await expect(to).toHaveAttribute('data-current', 'C');
+    await expect(choice(to, 'E')).toHaveText('Other');
+    await choice(to, 'E').click();
+    await expect.poll(() => code(page)).toContain('B -->|one| E');
+    // C keeps its box, and the arrow stays selected under its old number.
+    expect(await code(page)).toContain('C[Left]');
+    await expect(outlines(page)).toHaveAttribute('data-selected', 'edge-1');
+
+    await cmd(page, 'edgeFrom');
+    await choice(popover(page, 'edgeFrom'), 'D').click();
+    await expect.poll(() => code(page)).toContain('D -->|one| E');
   });
 });

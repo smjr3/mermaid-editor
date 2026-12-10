@@ -44,6 +44,8 @@ describe('rowCommands', () => {
       'lineStyle',
       'arrowHead',
       'edgeLength',
+      'edgeFrom',
+      'edgeTo',
       'moveToLane'
     ]);
     for (const command of selectionCommands) {

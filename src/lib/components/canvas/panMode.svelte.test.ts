@@ -12,6 +12,14 @@ describe('dragGesture', () => {
     expect(dragGesture({ ...plain, button: 0, onObject: true })).toBe('none');
   });
 
+  it('a left drag that starts on a shape that can move drags it', () => {
+    expect(dragGesture({ ...plain, button: 0, movable: true, onObject: true })).toBe('move');
+    expect(dragGesture({ ...plain, button: 0, movable: true, onObject: true, space: true })).toBe(
+      'pan'
+    );
+    expect(dragGesture({ ...plain, button: 1, movable: true, onObject: true })).toBe('pan');
+  });
+
   it('Space, the 移動 button or the middle button pan, on an object too', () => {
     expect(dragGesture({ ...plain, button: 0, space: true })).toBe('pan');
     expect(dragGesture({ ...plain, button: 0, mode: true })).toBe('pan');

@@ -33,6 +33,8 @@ export const TID = {
   copyMarkdown: 'copy-markdown',
   diagramDocumentationButton: 'diagram-documentation-button',
   diagramErrorNotice: 'diagram-error-notice',
+  dragGhost: 'drag-ghost',
+  dragTarget: 'drag-target',
   editIconResult: 'edit-icon-result',
   editIconSearch: 'edit-icon-search',
   embedEditLink: 'embed-edit-link',

@@ -22,6 +22,7 @@
  * - lanes and groups: a swimlane lane is `<g class="cluster swimlane" id="<lane id>">`,
  *   unprefixed; an architecture group's rect has no fill, so a click inside it lands
  *   on the canvas and is found by position (`containing`, SelectionLayer.svelte)
+ * - quadrant: a point is a `g.data-point` without an id, recognised by its name
  * - mindmap: `<svg>-node_<n>`, the n-th topic; timeline: a `node-<n>` shape, the n-th
  *   period or event; kanban: `<svg>-<card or column id>`; gantt: `<svg>-<task id>` and
  *   `<svg>-<task id>-text`, recognised by the task's name
@@ -147,6 +148,13 @@ const pickNode = (element: PickElement, context: PickContext): string | undefine
       if (!rest) return undefined;
       const { lines } = splitLines(code);
       return objects.find(({ line }) => line !== undefined && lineId(lines[line]) === rest)?.id;
+    }
+    case 'quadrant': {
+      // A point: its circle and name in a `g.data-point` without an id, found by the name.
+      if (!/\bdata-point\b/.test(element.cls)) return undefined;
+      const text = plain(element.text);
+      const named = objects.filter(({ label }) => text && plain(label) === text);
+      return named.length === 1 ? named[0].id : undefined;
     }
     case 'gantt': {
       if (!rest) return undefined;

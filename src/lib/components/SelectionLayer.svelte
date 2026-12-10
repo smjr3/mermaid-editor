@@ -31,8 +31,13 @@
     toggleSelect,
     type Selected
   } from '$/util/selection.svelte';
+  import { chartFields, setChartFields } from '$/util/chartEdit';
+  import { flowNodeDetails, serviceDetails } from '$/util/diagramModify';
+  import { reorderBy, reorderSteps } from '$/util/dragMove';
+  import { siblings } from '$/util/reorder';
   import { canConnect } from '$/util/selectionActions';
-  import { allSelectable } from '$/util/selectionCommands';
+  import { allSelectable, commandByKey } from '$/util/selectionCommands';
+  import { inputState } from '$/util/state.svelte';
   import {
     historyCommand,
     isTypingTarget,
@@ -49,7 +54,10 @@
   // pane: a click on a drawn object or arrow selects it (diagramPick.ts), an outline
   // marks it (the inspector beside the diagram shows what it is and changes it), a right
   // click opens a menu, a double click renames, and the keys of selectionKeys.ts act on
-  // it. Several items: Ctrl/⌘+click adds one or takes it out; a plain drag that starts on
+  // it. A drag that starts on a shape of a flowchart, swimlane or architecture diagram
+  // moves it: into the lane or group it is dropped in, or to another place in its row;
+  // a quadrant chart's point gets the coordinates it is dropped at (dragMove.ts; a label over the picture says which before the button is let go,
+  // Escape cancels). Several items: Ctrl/⌘+click adds one or takes it out; a plain drag that starts on
   // the empty canvas draws a rubber band and selects every object and arrow drawn wholly
   // inside it (with Ctrl/⌘ held it adds them); Ctrl/⌘+A selects everything. The mouse
   // moves the picture with the middle button, with Space held, or while the 移動 button of
@@ -207,7 +215,7 @@
     // Elements with an id, and the labels and actor boxes that are recognised by their text.
     const candidates = [
       ...svg.querySelectorAll(
-        '[id], [data-id], .edgeLabel, .messageText, rect.actor, text.actor, line, [class*="messageLine"]'
+        '[id], [data-id], .edgeLabel, .messageText, rect.actor, text.actor, line, [class*="messageLine"], g.data-point'
       )
     ];
     const preferred =
@@ -294,6 +302,76 @@
   let band = $state<Box | undefined>();
   // A mouse pan is under way (the cursor closes).
   let panning = $state(false);
+  // A shape is being dragged (dragMove.ts): its outline where it would go, what the drop
+  // would do, and the lane or group it would land in, relative to the host.
+  let moving = $state<{ ghost: Box; hint: string; ok: boolean; target?: Box } | undefined>();
+
+  /**
+   * A drop: into a lane or group ('' none), `steps` places along the row, or a quadrant
+   * chart's point to new coordinates.
+   */
+  type DropPlan =
+    | { kind: 'lane'; lane: string; box?: Box }
+    | { kind: 'reorder'; steps: number }
+    | { kind: 'point'; x: string; y: string };
+
+  /** The shape a drag starting on `picked` would move, when it is one that can move. */
+  const movableShape = (picked: Selected | undefined): string | undefined => {
+    if (picked?.type !== 'node') return undefined;
+    if (selection.connectFrom || connectMode.pickingStart) return undefined;
+    const object = model.objects?.items.find(({ id }) => id === picked.id);
+    if (!object) return undefined;
+    // A quadrant chart's point (not an axis or a quadrant's name): it has coordinates.
+    if (model.kind === 'quadrant') {
+      const fields = chartFields(inputState.code, 'quadrant', object);
+      return fields?.some(({ key }) => key === 'x') ? object.id : undefined;
+    }
+    if (model.kind !== 'flowchart' && model.kind !== 'architecture') return undefined;
+    return object.group ? undefined : object.id;
+  };
+
+  /** The coordinates (0–1, two decimals) of a point (client coordinates) in a quadrant chart. */
+  const quadrantAt = (x: number, y: number): { x: string; y: string } | undefined => {
+    const rects = [...(svgOf()?.querySelectorAll('g.quadrants rect') ?? [])].map((rect) =>
+      rect.getBoundingClientRect()
+    );
+    if (rects.length === 0) return undefined;
+    const left = Math.min(...rects.map((r) => r.left));
+    const right = Math.max(...rects.map((r) => r.right));
+    const top = Math.min(...rects.map((r) => r.top));
+    const bottom = Math.max(...rects.map((r) => r.bottom));
+    if (right <= left || bottom <= top) return undefined;
+    const unit = (value: number) => String(Math.round(Math.min(1, Math.max(0, value)) * 100) / 100);
+    return { x: unit((x - left) / (right - left)), y: unit((bottom - y) / (bottom - top)) };
+  };
+
+  /** The lane or group a shape is in ('' none). */
+  const laneOfShape = (id: string): string =>
+    (model.kind === 'architecture'
+      ? serviceDetails(inputState.code, id)?.group
+      : flowNodeDetails(inputState.code, id).lane) ?? '';
+
+  /**
+   * The smallest lane or group drawn around a point (client coordinates), with its box;
+   * '' outside every one; undefined off the diagram.
+   */
+  const laneAt = (x: number, y: number): { id: string; rect?: DOMRect } | undefined => {
+    const svg = svgOf();
+    const ctx = svg && context(svg);
+    if (!svg || !ctx) return undefined;
+    const outer = svg.getBoundingClientRect();
+    if (x < outer.left || x > outer.right || y < outer.top || y > outer.bottom) return undefined;
+    const around = [...svg.querySelectorAll('g.cluster, rect[id*="-group-"]')];
+    const rects = around.map((group) => group.getBoundingClientRect());
+    for (const index of containing(rects, x, y)) {
+      const picked = pickTarget([describe(around[index])], ctx);
+      if (picked?.type !== 'node') continue;
+      if (model.objects?.items.some(({ group, id }) => group && id === picked.id)) {
+        return { id: picked.id, rect: rects[index] };
+      }
+    }
+    return { id: '' };
+  };
 
   // The cursor over the diagram: a hand while a pan gesture is available or under way.
   $effect(() => {
@@ -312,7 +390,7 @@
     if (!svg || !ctx) return [];
     const picked: Selected[] = [];
     const candidates = svg.querySelectorAll(
-      'g[id], g[data-id], g.cluster, path, line, rect.actor, [class*="messageLine"]'
+      'g[id], g[data-id], g.cluster, g.data-point, path, line, rect.actor, [class*="messageLine"]'
     );
     for (const element of candidates) {
       const tag = element.tagName.toLowerCase();
@@ -442,8 +520,116 @@
     // stopped in the capture phase, so svg-pan-zoom's own mousedown on the <svg> never
     // starts its pan; the click that follows a drag is ignored by `onClick` (it moved).
     let drag:
-      | { kind: DragGesture; from: { x: number; y: number }; last: { x: number; y: number } }
+      | {
+          kind: DragGesture;
+          from: { x: number; y: number };
+          last: { x: number; y: number };
+          /** The shape a 'move' drag carries, where it was drawn, its row and lane. */
+          shape?: {
+            id: string;
+            box?: DOMRect;
+            lane: string;
+            row?: string[];
+            plan?: DropPlan;
+          };
+        }
       | undefined;
+
+    /** What dropping the dragged shape at a point would do (dragMove.ts). */
+    const planDrop = (x: number, y: number): DropPlan | undefined => {
+      const shape = drag?.shape;
+      if (!shape) return undefined;
+      if (model.kind === 'quadrant') {
+        const at = quadrantAt(x, y);
+        return at && { kind: 'point', ...at };
+      }
+      const hostRect = element.getBoundingClientRect();
+      const lanes = model.objects?.items.some(({ group }) => group);
+      const over = laneAt(x, y);
+      if (lanes && over && over.id !== shape.lane && commandByKey('moveToLane').appliesTo(model)) {
+        const rect = over.rect;
+        return {
+          box: rect && {
+            height: rect.height,
+            left: rect.left - hostRect.left,
+            top: rect.top - hostRect.top,
+            width: rect.width
+          },
+          kind: 'lane',
+          lane: over.id
+        };
+      }
+      if (!shape.row || selection.items.length !== 1) return undefined;
+      // Where the row is drawn now (a plain lookup, read once per mouse move).
+      const boxes = new Map(
+        shape.row.flatMap((id): [string, Box][] => {
+          const rect = findElement({ id, type: 'node' })?.getBoundingClientRect();
+          return rect
+            ? [[id, { height: rect.height, left: rect.left, top: rect.top, width: rect.width }]]
+            : [];
+        })
+      );
+      const steps = reorderSteps(shape.row, boxes, shape.id, { x, y });
+      return steps ? { kind: 'reorder', steps } : undefined;
+    };
+
+    const showMove = (to: { x: number; y: number }) => {
+      const shape = drag?.shape;
+      if (!drag || !shape) return;
+      const hostRect = element.getBoundingClientRect();
+      const box = shape.box;
+      const plan = planDrop(to.x, to.y);
+      shape.plan = plan;
+      const service = model.kind === 'architecture';
+      const name = (id: string) => {
+        const object = model.objects?.items.find((item) => item.id === id);
+        return object?.label || id;
+      };
+      const hint = !plan
+        ? t('canvas.dragNone')
+        : plan.kind === 'point'
+          ? t('canvas.dragPoint', { x: plan.x, y: plan.y })
+          : plan.kind === 'reorder'
+            ? t('canvas.dragReorder')
+            : plan.lane
+              ? t('canvas.dragToLane', { name: name(plan.lane) })
+              : t(service ? 'canvas.dragOutGroup' : 'canvas.dragOut');
+      moving = {
+        ghost: box
+          ? {
+              height: box.height,
+              left: box.left - hostRect.left + to.x - drag.from.x,
+              top: box.top - hostRect.top + to.y - drag.from.y,
+              width: box.width
+            }
+          : { height: 0, left: to.x - hostRect.left, top: to.y - hostRect.top, width: 0 },
+        hint,
+        ok: !!plan,
+        target: plan?.kind === 'lane' ? plan.box : undefined
+      };
+    };
+
+    const drop = async (plan: DropPlan | undefined, id: string) => {
+      if (!plan) return;
+      if (plan.kind === 'lane') {
+        await commandByKey('moveToLane').run(model, plan.lane);
+        return;
+      }
+      if (plan.kind === 'point') {
+        const { x, y } = plan;
+        await model.applyToAll((text, { object }) =>
+          object?.id === id ? setChartFields(text, 'quadrant', object, { x, y }) : undefined
+        );
+        return;
+      }
+      const from = inputState.code;
+      const result = await reorderBy(from, 'flowchart', id, plan.steps);
+      if (!result) {
+        model.warn('edit.breaks');
+        return;
+      }
+      await model.applyToAll((text) => (text === from ? result.code : undefined));
+    };
     const bandArea = () => {
       if (!drag || !band) return undefined;
       const rect = element.getBoundingClientRect();
@@ -458,6 +644,16 @@
         panning = true;
         return;
       }
+      if (drag.kind === 'move') {
+        if (!moving && Math.hypot(to.x - drag.from.x, to.y - drag.from.y) < 4) return;
+        // The shape dragged is the one the drop acts on (with the others selected, for a lane).
+        const shape = drag.shape;
+        if (shape && !moving && !isSelected({ id: shape.id, type: 'node' })) {
+          select({ id: shape.id, type: 'node' });
+        }
+        showMove(to);
+        return;
+      }
       const rect = element.getBoundingClientRect();
       if (!band && Math.hypot(to.x - drag.from.x, to.y - drag.from.y) < 4) return;
       const area = boxBetween(drag.from, to);
@@ -467,11 +663,30 @@
       window.removeEventListener('mousemove', onDragMove);
       window.removeEventListener('mouseup', onDragUp);
       window.removeEventListener('blur', endDrag);
+      window.removeEventListener('keydown', onDragKey, true);
       drag = undefined;
       band = undefined;
+      moving = undefined;
       panning = false;
     };
+    // Escape while a shape is dragged puts it back.
+    const onDragKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || drag?.kind !== 'move') return;
+      event.preventDefault();
+      event.stopPropagation();
+      endDrag();
+    };
     const onDragUp = (event: MouseEvent) => {
+      if (drag?.kind === 'move') {
+        const shape = drag.shape;
+        const dropped = moving !== undefined;
+        if (shape && dropped) showMove({ x: event.clientX, y: event.clientY });
+        const plan = shape?.plan;
+        endDrag();
+        window.getSelection()?.removeAllRanges();
+        if (shape && dropped) void drop(plan, shape.id);
+        return;
+      }
       const area = bandArea();
       const add = event.ctrlKey || event.metaKey;
       endDrag();
@@ -490,10 +705,13 @@
       // Neither svg-pan-zoom's mouse pan nor anything else in the drawing.
       event.stopPropagation();
       if (drag) return;
+      const picked = pickAt(event.target, event, false);
+      const shapeId = movableShape(picked);
       const kind = dragGesture({
         button: event.button,
         mode: panMode.on,
-        onObject: pickAt(event.target, event, false) !== undefined,
+        movable: shapeId !== undefined,
+        onObject: picked !== undefined,
         space: panMode.space
       });
       if (kind === 'none') return;
@@ -503,6 +721,21 @@
       if (event.button === 1) event.preventDefault();
       const at = { x: event.clientX, y: event.clientY };
       drag = { from: at, kind, last: at };
+      if (kind === 'move' && shapeId !== undefined) {
+        const shape: NonNullable<NonNullable<typeof drag>['shape']> = {
+          box: findElement({ id: shapeId, type: 'node' })?.getBoundingClientRect(),
+          id: shapeId,
+          lane: laneOfShape(shapeId)
+        };
+        drag.shape = shape;
+        // The row it can be reordered in (flowcharts only; reorder.ts), ready by the drop.
+        if (model.kind === 'flowchart') {
+          void siblings(inputState.code, 'flowchart', shapeId).then((row) => {
+            shape.row = row;
+          });
+        }
+        window.addEventListener('keydown', onDragKey, true);
+      }
       window.addEventListener('mousemove', onDragMove);
       window.addEventListener('mouseup', onDragUp);
       window.addEventListener('blur', endDrag);
@@ -680,6 +913,31 @@
     style:width={`${band.width}px`}
     style:height={`${band.height}px`}
     data-testid={TID.selectionBand}>
+  </div>
+{/if}
+
+{#if moving}
+  {#if moving.target}
+    <div
+      class="pointer-events-none absolute z-10 rounded-sm border-2 border-accent bg-accent/10"
+      style:left={`${moving.target.left}px`}
+      style:top={`${moving.target.top}px`}
+      style:width={`${moving.target.width}px`}
+      style:height={`${moving.target.height}px`}
+      data-testid={TID.dragTarget}>
+    </div>
+  {/if}
+  <div
+    class="pointer-events-none absolute z-20 rounded-sm border-2 border-dashed border-accent bg-accent/10"
+    style:left={`${moving.ghost.left}px`}
+    style:top={`${moving.ghost.top}px`}
+    style:width={`${moving.ghost.width}px`}
+    style:height={`${moving.ghost.height}px`}
+    data-testid={TID.dragGhost}
+    data-ok={moving.ok ? 'true' : 'false'}>
+    <span
+      class="absolute top-full left-0 mt-1 rounded-md border bg-card px-2 py-0.5 text-xs whitespace-nowrap shadow"
+      class:text-muted-foreground={!moving.ok}>{moving.hint}</span>
   </div>
 {/if}
 

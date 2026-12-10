@@ -183,6 +183,21 @@ describe('pickTarget', () => {
   });
 });
 
+describe('quadrant chart points', () => {
+  it('finds a point by its name, not one whose name repeats', () => {
+    const ctx = context('quadrant', [
+      { id: 'L2', label: 'x軸: Low → High', line: 2 },
+      { id: 'L4', label: 'P1', line: 4 },
+      { id: 'L5', label: 'P2', line: 5 },
+      { id: 'L6', label: 'P2', line: 6 }
+    ]);
+    const point = (text: string) => [el({ cls: '', text }), el({ cls: 'data-point', text })];
+    expect(pickTarget(point('P1'), ctx)).toEqual({ id: 'L4', type: 'node' });
+    expect(pickTarget(point('P2'), ctx)).toBeUndefined();
+    expect(pickTarget([el({ cls: 'quadrant', text: 'P1' })], ctx)).toBeUndefined();
+  });
+});
+
 describe('lanes, groups, messages and relationships', () => {
   it('finds a swimlane lane by its own unprefixed id', () => {
     const ctx = context('flowchart', [

@@ -401,6 +401,12 @@ describe('on a flowchart', () => {
     expect(choices('edgeTo').at(-1)).toEqual({ label: 'sel.endStartStop', value: '[*]' });
     await run('edgeTo', '[*]');
     expect(inputState.code).toContain('s2 --> [*]');
+    // Not the composite state a transition is inside (mermaid would nest it in itself).
+    await load('stateDiagram-v2\n  state G {\n    A --> B\n  }\n  C');
+    select(edge(0));
+    const ends = choices('edgeFrom').map(({ value }) => value);
+    expect(ends).toContain('C');
+    expect(ends).not.toContain('G');
   });
 
   it('delete removes every selected item at once', slow, async () => {

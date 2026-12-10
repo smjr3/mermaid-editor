@@ -2364,9 +2364,52 @@ export const setEdgeEnd = (
   const declare = declarations[kind];
   const { eol, lines } = splitLines(next);
   if (!declare || edge.line === undefined || left === '[*]' || mentioned(lines, left)) return next;
+  if (kind === 'sequence') {
+    return declareParticipant(splitLines(code).lines, lines, left, edge.line).join(eol);
+  }
   const indent = /^\s*/.exec(lines[edge.line] ?? '')?.[0] ?? '';
   lines.splice(edge.line, 0, `${indent}${declare(left)}`);
   return lines.join(eol);
+};
+
+/** Local: a sequence diagram's participants in the order they first appear (declared or not). */
+const appearance = (lines: string[]): string[] => {
+  const seen: string[] = [];
+  const add = (id: string) => {
+    if (!seen.includes(id)) seen.push(id);
+  };
+  for (const line of lines) {
+    const declared = /^\s*(?:create\s+)?(?:participant|actor)\s+([\p{L}\p{N}_]+)/u.exec(line);
+    const message = declared ? null : sequenceSyntax.pattern.exec(line);
+    if (declared) add(declared[1]);
+    else if (message) {
+      add(message[2]);
+      add(message[6]);
+    }
+  }
+  return seen;
+};
+
+/**
+ * Local: `id` declared where it stood in the order of the lifelines (`before`'s), with the
+ * undeclared participants that came before it, after the last declaration above the
+ * message at `line` (or the header), so no lifeline moves.
+ */
+const declareParticipant = (
+  before: string[],
+  lines: string[],
+  id: string,
+  line: number
+): string[] => {
+  const order = appearance(before);
+  const declared = (name: string) => lines.some((line) => participant(name).test(line));
+  const earlier = order.slice(0, order.indexOf(id)).filter((name) => !declared(name));
+  const header = headerIndex(lines);
+  let at = lines.slice(0, line).findLastIndex((text) => /^\s*(?:participant|actor)\s+/.test(text));
+  if (at < header) at = header;
+  const indent = /^\s*/.exec(lines[line] ?? '')?.[0] || '  ';
+  lines.splice(at + 1, 0, ...[...earlier, id].map((name) => `${indent}participant ${name}`));
+  return lines;
 };
 
 /** Local: how a type declares an object on its own line (architecture and C4 always do). */

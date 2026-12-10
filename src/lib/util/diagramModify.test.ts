@@ -1626,15 +1626,30 @@ describe('setEdgeEnd', () => {
         0,
         'to',
         'C',
-        '  participant B\n  A->>C: hi'
+        'sequenceDiagram\n  participant A\n  participant B\n  A->>C: hi\n  participant C'
+      ],
+      // A declared lifeline before it keeps its place.
+      [
+        'sequenceDiagram\n  participant X\n  X->>B: hi\n  participant C',
+        0,
+        'to',
+        'C',
+        'sequenceDiagram\n  participant X\n  participant B\n  X->>C: hi\n  participant C'
       ],
       ['classDiagram\n  A --> B\n  class C', 0, 'to', 'C', '  class B\n  A --> C'],
       ['erDiagram\n  A ||--o{ B : has\n  C', 0, 'from', 'C', '  A\n  C ||--o{ B : "has"'],
       ['block-beta\n  a b c\n  a --> b', 0, 'to', 'c', '  a --> c']
     ];
     for (const [code, index, end, id, expected] of cases) {
-      const result = setEdgeEnd(code, editKind(code) ?? 'state', await edge(code, index), end, id);
+      const kind = editKind(code) ?? 'state';
+      const result = setEdgeEnd(code, kind, await edge(code, index), end, id);
       expect(result).toContain(expected);
+      if (kind === 'sequence') {
+        // The lifelines stay in their order.
+        const ids = async (text: string) =>
+          (await editableObjects(text))?.items.map(({ id }) => id);
+        expect(await ids(result)).toEqual(await ids(code));
+      }
       await expect(typeOf(result)).resolves.toBe(await typeOf(code));
       // Nothing was lost: the same objects as before.
       expect((await editableObjects(result))?.items.map(({ id }) => id).sort()).toEqual(

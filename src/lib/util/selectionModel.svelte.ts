@@ -107,6 +107,7 @@ import {
   type Selected
 } from './selection.svelte';
 import { applyToolEdit, editsBlocked } from './codeHealth.svelte';
+import { renderHazard } from './codeError';
 import { inputState, updateCode } from './state.svelte';
 
 /** Why an id rename was refused, as F2 in the code says it. */
@@ -723,7 +724,20 @@ class SelectionModel {
   };
   /** Local: where the selected arrow's ends can go (出元 / 出先), as selectionActions.ts lists them. */
   get endChoices(): EndChoice[] {
-    return edgeEndChoices(this.kind, this.objects?.items ?? [], this.edge);
+    const { kind, edge } = this;
+    const choices = edgeEndChoices(kind, this.objects?.items ?? [], edge);
+    if (kind !== 'state' || !edge) return choices;
+    // A transition inside a composite state may not name that state (renderHazard).
+    const code = inputState.code;
+    if (renderHazard(code, 'state')) return choices;
+    return choices.filter(
+      ({ id }) =>
+        id === edge.from ||
+        id === edge.to ||
+        !(['from', 'to'] as const).some((end) =>
+          renderHazard(setEdgeEnd(code, kind, edge, end, id), 'state')
+        )
+    );
   }
   /** Local: the selected arrow starting at, or leading to, another object. */
   setEdgeEnd = async (end: 'from' | 'to', id: string) => {

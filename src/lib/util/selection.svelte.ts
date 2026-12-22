@@ -13,7 +13,9 @@
  *
  * `connectFrom` is set while "ここから矢印" waits for the node to connect to;
  * `renaming` is true while the inline rename of the selection is open (F2, a double
- * click, a new node); the inspector shows its field while it is set.
+ * click, a new node); `renameIn` says where its field is: over the object in the
+ * diagram (`canvas`, InlineRename.svelte) or the inspector's 名前 row (`panel`, when
+ * the rename was opened there by clicking into it).
  * `revealSession` counts the requests to bring the selection into view once it is
  * drawn (a node just added, which may land outside the visible canvas).
  */
@@ -27,6 +29,8 @@ export const selection = $state<{
   items: Selected[];
   connectFrom: string | undefined;
   renaming: boolean;
+  /** Where the open rename is typed: over the object in the diagram, or in the inspector. */
+  renameIn: 'canvas' | 'panel';
   /** Counts the times the rename opened, so the field starts afresh each time. */
   renameSession: number;
   /** Counts the requests to scroll the selection into view (SelectionLayer). */
@@ -35,6 +39,7 @@ export const selection = $state<{
   connectFrom: undefined,
   current: undefined,
   items: [],
+  renameIn: 'canvas',
   renameSession: 0,
   renaming: false,
   revealSession: 0
@@ -107,9 +112,14 @@ export const toggleSelect = (next: Selected): void => {
 
 export const clearSelection = (): void => select(undefined);
 
-/** Opens the inline rename of the selection (F2, double click, the menu). */
-export const requestRename = (): void => {
+/**
+ * Opens the inline rename of the selection (F2, double click, the menu, a new node): over
+ * the object in the diagram, or (`panel`) in the inspector's 名前 row, where a click into
+ * the field opens it.
+ */
+export const requestRename = (where: 'canvas' | 'panel' = 'canvas'): void => {
   if (!selection.current || selection.renaming) return;
+  selection.renameIn = where;
   selection.renaming = true;
   selection.renameSession += 1;
 };

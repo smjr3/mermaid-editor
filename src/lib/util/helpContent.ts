@@ -22,7 +22,7 @@ export const helpContent: Record<Locale, HelpSection[]> = {
         'The screen has three columns: the code on the left, the diagram in the middle and the settings panel on the right; the picture follows every change. Add shapes with the add bar above the diagram, and change what you selected (its name, colour, shape, …) in the panel. With nothing selected, the panel shows the whole diagram (theme, direction, title, …).',
         'A plain drag on the empty canvas selects; to move the picture press "Move" at the bottom right (Escape or the button again turns it off), or drag with the middle (wheel) button, or hold Space and drag. Use the wheel or − / + to zoom, and "Fit" to show all of it. The last button turns the background grid on or off.',
         'Your work is kept in this browser. History (the clock in the header) brings back earlier versions: saved and timeline entries, import and export, rename, restore and delete.',
-        'The header holds Undo and Redo on the left and New ▾, Share and Export on the right, then How to use, History, Reset and the light / dark switch. The button at the top of the code pane or of the settings panel folds it to a thin strip; the button on the strip opens it again. Widths you drag the dividers to are remembered.'
+        'The header holds Undo and Redo on the left and New ▾, Share and Export on the right, then How to use, History and the light / dark switch. The button at the top of the code pane or of the settings panel folds it to a thin strip; the button on the strip opens it again. Widths you drag the dividers to are remembered. On a narrow screen such as a phone, the tabs at the bottom switch between the diagram, the code and the settings.'
       ],
       title: 'The basics'
     },
@@ -51,7 +51,7 @@ export const helpContent: Record<Locale, HelpSection[]> = {
     {
       id: 'edit',
       items: [
-        'Click a shape, an arrow or a lane in the picture to select it: the tabs at the top of the settings panel (Whole diagram, Shapes, Arrows, Groups; Participants and Messages for a sequence diagram, Tasks and Sections for a gantt) light up the selected kind and the panel switches to its settings. A tab lists the items of its kind to pick from (Ctrl+click adds one, "Select all" takes them all). Ctrl+click (⌘ on a Mac) on the picture adds a shape or an arrow to the selection or takes it out, a drag from the empty canvas selects everything inside the box (with Ctrl held it adds them), Ctrl+A selects everything. The Whole diagram tab, Escape or a click on the empty canvas clears. Double-click to rename. Drag a shape into another lane or group to move it there, or beside the shapes in its row to change its place in the order (a quadrant chart’s point takes the coordinates it is dropped at); what the drop will do shows before you let go, and Escape cancels.',
+        'Click a shape, an arrow or a lane in the picture to select it: the tabs at the top of the settings panel (Whole diagram, Shapes, Arrows, Groups; Participants and Messages for a sequence diagram, Tasks and Sections for a gantt) light up the selected kind and the panel switches to its settings. A tab lists the items of its kind to pick from (Ctrl+click adds one, "Select all" takes them all). Ctrl+click (⌘ on a Mac) on the picture adds a shape or an arrow to the selection or takes it out, a drag from the empty canvas selects everything inside the box (with Ctrl held it adds them), Ctrl+A selects everything. The Whole diagram tab, Escape or a click on the empty canvas clears. Double-click to rename in place over the picture; in a flowchart or swimlane diagram, a double click on the empty canvas (inside a lane, in that lane) adds a shape. Drag a shape into another lane or group to move it there, or beside the shapes in its row to change its place in the order (a quadrant chart’s point takes the coordinates it is dropped at); what the drop will do shows before you let go, and Escape cancels.',
         'While something is selected, the bar above the diagram offers what can be done to it — + Next, + Branch, Colour, Shape, Line, Text, Select the same, Left / Right, Reverse, Arrow from here, Delete, as far as they apply (what does not fit goes under More ▾); Add ▾ still adds shapes. The right-click menu lists the same operations with the same words, and its submenus (colour, shape, line type, …) change the item in place (Rename F2, Delete Del).',
         'With several items selected, the panel shows how many and one row for each value that can be set on all of them (fill, border and text colour, shape, text size, bold, line type, arrowhead, length, lane); where they differ it says "mixed". One change is one undo step. The "Select the same" row (also shown for a single shape or arrow) selects every shape of the same shape, colour or lane, every arrow, or everything downstream of the shape.',
         'Left / Right moves a flowchart shape one place among the shapes drawn beside it, by exchanging two lines of the code; the diagram means the same. Swimlanes do not offer it, because mermaid orders the shapes in a lane itself.',
@@ -122,7 +122,7 @@ export const helpContent: Record<Locale, HelpSection[]> = {
         'In the code, F2 on a name renames that ID everywhere in the diagram (the line under the code says so too).',
         'Keys on a selected shape (when you are not typing): Enter adds the next node (type its name, Enter again), Tab adds a branch beside it (one more way out of a decision), Delete deletes, F2 renames, the arrow keys move along the arrows, Ctrl+A selects everything, Escape clears.',
         'Fold the settings panel away if you only write code, or the code pane if you only work on the picture; this browser remembers what is folded and how wide each column is.',
-        'The sun / moon button at the right of the header switches the app to dark mode (the diagram looks the same). Reset in the header returns everything to the starting diagram (History is kept). If the config (JSON) breaks, "Reset config" on the Config JSON tab puts it back.',
+        'The sun / moon button at the right of the header switches the app to dark mode (the diagram looks the same). "Clear everything and start over…" at the foot of New ▾ returns everything to the starting diagram (History is kept). If the config (JSON) breaks, "Reset config" on the Config JSON tab puts it back.',
         'When the code has a mistake, the line under the code and a notice over the picture say which line, and the picture stays as it last was. "Revert to the last valid state" puts that code back (Undo brings your change back again); the add bar and the panel wait until the code is fixed, though theme and other settings still work.',
         'Undo and Redo in the header (Ctrl+Z / Ctrl+Y, Cmd on a Mac) take back the last change, including what the add bar and the panel wrote; History goes further back.'
       ],
@@ -143,7 +143,7 @@ export const helpContent: Record<Locale, HelpSection[]> = {
         '画面は左から「コード」「図」「設定パネル」の3列です。どこを変えても図はすぐに変わります。図の上の追加バーで図形を足し、右の設定パネルで選んだものの名前・色・形などを変えます。何も選んでいないとき、設定パネルには「図全体」（テーマ・向き・タイトルなど）が出ます。',
         '何もないところのドラッグは範囲選択です。図を動かすには右下の「移動」を押す（Esc かもう一度押すと解除）か、ホイールボタン（中ボタン）でドラッグ、または Space を押しながらドラッグします。マウスホイールか − ／ ＋ で拡大・縮小、「全体」で図全体を表示。右端のボタンで背景のグリッドを切り替えます。',
         '作業内容はこのブラウザに保存されます。ヘッダーの時計のアイコン（履歴）で前の状態に戻せます（保存済み・タイムライン、読み込み・書き出し、名前の変更、復元、削除）。',
-        'ヘッダーの左に「元に戻す」「やり直す」、右に「新規 ▾」「共有」「書き出す」と、使い方・履歴・初期化・ライト／ダークのボタンがあります。コード欄と設定パネルは上部のボタンで細い帯にたため、帯のボタンで元に戻せます。境目をドラッグした幅は記憶されます。'
+        'ヘッダーの左に「元に戻す」「やり直す」、右に「新規 ▾」「共有」「書き出す」と、使い方・履歴・ライト／ダークのボタンがあります。コード欄と設定パネルは上部のボタンで細い帯にたため、帯のボタンで元に戻せます。境目をドラッグした幅は記憶されます。スマホなど幅の狭い画面では、下のタブで「図・コード・設定」を切り替えます。'
       ],
       title: '基本'
     },
@@ -172,7 +172,7 @@ export const helpContent: Record<Locale, HelpSection[]> = {
     {
       id: 'edit',
       items: [
-        '図の中の図形・矢印・レーンをクリックすると選ばれ、設定パネルの一番上のタブ「図全体・図形・矢印・グループ」（図の種類で変わります：シーケンス図なら参加者・メッセージ、ガントならタスク・区分）のうち選んだものが点き、その設定に変わります。タブをクリックすると、その種類の一覧から選べます（Ctrl+クリックで追加、「すべて選ぶ」で全部）。図の中では Ctrl+クリック（Mac は ⌘）で図形や矢印を選択に足したり外したり、何もないところからのドラッグで囲んだものをまとめて（Ctrl を押しながらなら選択に足して）、Ctrl+A で全部を選べます。「図全体」のタブか Esc、何もないところのクリックで選択を解除します。ダブルクリックで名前を変更。図形をドラッグして別のレーンやグループに落とすとそこへ移り、同じ列の隣に落とすと並び順が変わります（四象限図の点は落とした位置の座標になります）。落とす前に行き先が表示され、Esc で取り消せます。',
+        '図の中の図形・矢印・レーンをクリックすると選ばれ、設定パネルの一番上のタブ「図全体・図形・矢印・グループ」（図の種類で変わります：シーケンス図なら参加者・メッセージ、ガントならタスク・区分）のうち選んだものが点き、その設定に変わります。タブをクリックすると、その種類の一覧から選べます（Ctrl+クリックで追加、「すべて選ぶ」で全部）。図の中では Ctrl+クリック（Mac は ⌘）で図形や矢印を選択に足したり外したり、何もないところからのドラッグで囲んだものをまとめて（Ctrl を押しながらなら選択に足して）、Ctrl+A で全部を選べます。「図全体」のタブか Esc、何もないところのクリックで選択を解除します。ダブルクリックすると図の上でその場で名前を変更でき、フローチャートとスイムレーン図では何もないところ（レーンの中ならそのレーン）をダブルクリックすると図形が追加されます。図形をドラッグして別のレーンやグループに落とすとそこへ移り、同じ列の隣に落とすと並び順が変わります（四象限図の点は落とした位置の座標になります）。落とす前に行き先が表示され、Esc で取り消せます。',
         '何かを選んでいる間、図の上のバーは選んだものへの操作に変わります：「＋次」「＋分岐」「色」「形」「線」「文字」「同じものを選ぶ」「左へ」「右へ」「向きを反転」「ここから矢印」「削除」のうち使えるもの（入りきらない分は「その他 ▾」に、「追加 ▾」から図形も足せます）。右クリックのメニューにも同じ操作が同じ言葉で並び、色・形・線の種類などはサブメニューでその場で変わります（名前を変更 F2、削除 Del）。',
         '複数を選んでいるときは、パネルに個数と、全部にまとめて効く行（塗り・枠・文字の色、形、文字の大きさ、太字、線の種類、矢じり、長さ、レーン）が出ます。値がそろっていないものは「まちまち」。変更は一回の「元に戻す」で戻ります。「同じものを選ぶ」の行（図形や矢印を一つ選んだときにも出ます）で、同じ形・同じ色・同じレーンの図形、すべての矢印、この先にあるものすべてをまとめて選べます。',
         '「左へ」「右へ」はフローチャートの図形を、横に並んだ図形の中で一つ左か右に動かします。コードの行の順番を変えるだけで、図の意味は変わりません。スイムレーンではレーンの中の順番を Mermaid が決めるので出ません。',
@@ -243,7 +243,7 @@ export const helpContent: Record<Locale, HelpSection[]> = {
         'コード欄で名前の上にカーソルを置いて F2 を押すと、図の中のその ID をまとめて変えられます（コード欄の下にも案内が出ています）。',
         '図形を選択中のキー操作（入力中でないとき）：Enter で次の図形を追加（名前を入れて Enter）、Tab で横に分岐を追加（分岐の図形ならそこから出る道を追加）、Delete で削除、F2 で名前を変更、矢印キーで矢印をたどる、Ctrl+A ですべて選択、Esc で選択を解除。',
         'コードだけ書くときは設定パネルを、図だけ触るときはコード欄をたたむと図を広く使えます。たたんだ状態と各列の幅はこのブラウザに記憶されます。',
-        'ヘッダー右端の太陽／月のボタンでアプリのダークモードを切り替えます（図の見た目は変わりません）。ヘッダーの「初期化」で図と設定を最初の状態に戻せます（履歴は残ります）。設定（JSON）が壊れたときは「設定 JSON」タブの「設定をリセット」で戻せます。',
+        'ヘッダー右端の太陽／月のボタンでアプリのダークモードを切り替えます（図の見た目は変わりません）。「新規 ▾」の一番下の「すべて消して最初から…」で図と設定を最初の状態に戻せます（履歴は残ります）。設定（JSON）が壊れたときは「設定 JSON」タブの「設定をリセット」で戻せます。',
         'コードに誤りがあると、コード欄の下と図の上のお知らせに何行目かが出て、図は直前の正しい状態のまま残ります。「直前の正しい状態に戻す」でそのコードに戻せます（「元に戻す」で変更前に戻ることもできます）。コードが直るまで追加バーと設定パネルは図を変更しません（テーマなどの設定は変えられます）。',
         'ヘッダーの「元に戻す」「やり直す」（Ctrl+Z ／ Ctrl+Y、Mac は Cmd）で直前の変更を取り消せます。追加バーや設定パネルで変えた内容も戻せます。もっと前は履歴から戻せます。'
       ],

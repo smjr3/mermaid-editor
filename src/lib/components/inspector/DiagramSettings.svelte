@@ -246,7 +246,7 @@
   const selectClass =
     'h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-1 text-xs text-foreground';
   const smallButton = 'h-7 px-2 text-xs';
-  const muted = 'min-w-0 truncate text-xs text-muted-foreground';
+  const muted = 'min-w-0 text-xs leading-snug text-muted-foreground';
 </script>
 
 <!-- 見た目 (config, always available), then 向き・配置・間隔: the direction is in the code,

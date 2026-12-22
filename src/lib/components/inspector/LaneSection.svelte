@@ -28,7 +28,7 @@
          change of selection while a rename is open. -->
     {#if object.noRename}
       <FieldRow label={t('sel.name')}>
-        <span class="truncate text-xs text-muted-foreground">{t('edit.noRename')}</span>
+        <span class="text-xs leading-snug text-muted-foreground">{t('edit.noRename')}</span>
       </FieldRow>
     {/if}
     {#if model.syntax}

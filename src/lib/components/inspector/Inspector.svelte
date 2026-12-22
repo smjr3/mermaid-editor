@@ -40,7 +40,8 @@
   // edit the code are disabled (見た目 and the config rows stay available; the tabs and
   // the lists still work). The right-click menu asks for a control through
   // `focusInspector` (editorUi.svelte.ts).
-  let { oncollapse }: { oncollapse: () => void } = $props();
+  // `oncollapse` is left out on a phone-width screen, where the panes are tabs.
+  let { oncollapse }: { oncollapse?: () => void } = $props();
 
   let panel: HTMLDivElement | undefined = $state();
 
@@ -204,16 +205,18 @@
       title={t('sel.keys')}
       aria-label={`${t('sel.keysLabel')}: ${t('sel.keys')}`}
       data-testid={TID.selectionHint}><HelpIcon /></span>
-    <Button
-      variant="ghost"
-      size="sm"
-      class="size-7 p-0"
-      data-testid={TID.inspCollapse}
-      title={t('ws.inspectorCollapse')}
-      aria-label={t('ws.inspectorCollapse')}
-      onclick={oncollapse}>
-      <CollapseIcon />
-    </Button>
+    {#if oncollapse}
+      <Button
+        variant="ghost"
+        size="sm"
+        class="size-7 p-0"
+        data-testid={TID.inspCollapse}
+        title={t('ws.inspectorCollapse')}
+        aria-label={t('ws.inspectorCollapse')}
+        onclick={oncollapse}>
+        <CollapseIcon />
+      </Button>
+    {/if}
   </div>
 
   <div class="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto" use:labelColumn>

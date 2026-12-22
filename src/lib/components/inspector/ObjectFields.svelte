@@ -58,7 +58,7 @@
     shortOf(`insp.members.${model.kind}`) ?? t(`edit.members.${model.kind}` as MessageKey)}
   <FieldRow label={membersLabel}>
     {#if model.members.length === 0}
-      <span class="truncate text-xs text-muted-foreground" title={t('edit.membersNone')}
+      <span class="text-xs leading-snug text-muted-foreground" title={t('edit.membersNone')}
         >{t('edit.membersNone')}</span>
     {:else}
       <select

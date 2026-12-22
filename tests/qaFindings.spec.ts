@@ -27,7 +27,8 @@ test.describe('QA findings', () => {
     await editPage.checkTextInView('End');
     await node(page, 'Start').click();
     await page.getByTestId(TID.inspAddNext).click();
-    const input = page.getByTestId(TID.inspName);
+    // Typed over the new shape in the diagram.
+    const input = page.getByTestId(TID.canvasRename);
     await expect(input).toBeFocused();
     // The whole placeholder is selected, so typing replaces it.
     await expect
@@ -44,7 +45,7 @@ test.describe('QA findings', () => {
     await editPage.checkTextInView('End');
     await node(page, 'End').click({ button: 'right' });
     await menuItem(page, 'rename').click();
-    const input = page.getByTestId(TID.inspName);
+    const input = page.getByTestId(TID.canvasRename);
     await expect(input).toBeFocused();
     await expect
       .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]))

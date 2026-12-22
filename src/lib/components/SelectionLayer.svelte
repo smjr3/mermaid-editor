@@ -7,6 +7,7 @@
     stopPanMode,
     type DragGesture
   } from '$/components/canvas/panMode.svelte';
+  import InlineRename from '$/components/canvas/InlineRename.svelte';
   import DiagramContextMenu from '$/components/DiagramContextMenu.svelte';
   import { TID } from '$/constants';
   import { t } from '$/i18n';
@@ -45,7 +46,10 @@
     selectAllCommand
   } from '$/util/selectionKeys';
   import { selectionModel as model } from '$/util/selectionModel.svelte';
+  import type { EditObject } from '$/util/diagramModify';
+  import { insertShape } from '$/util/insertActions';
   import type { PanZoomState } from '$/util/panZoom';
+  import { inputState } from '$/util/state.svelte';
   import { settledState } from '$/util/settledState.svelte';
   import { untrack } from 'svelte';
   import { codeHistory } from '$/util/undoStack.svelte';
@@ -53,8 +57,9 @@
   // Local: "click the diagram, then change it". Sits over the diagram in the view
   // pane: a click on a drawn object or arrow selects it (diagramPick.ts), an outline
   // marks it (the inspector beside the diagram shows what it is and changes it), a right
-  // click opens a menu, a double click renames, and the keys of selectionKeys.ts act on
-  // it. A drag that starts on a shape of a flowchart, swimlane or architecture diagram
+  // click opens a menu, a double click renames (over the object, InlineRename.svelte) or,
+  // on the empty canvas of a flowchart, adds a shape, and the keys of selectionKeys.ts act
+  // on it. A drag that starts on a shape of a flowchart, swimlane or architecture diagram
   // moves it: into the lane or group it is dropped in, or to another place in its row;
   // a quadrant chart's point gets the coordinates it is dropped at (dragMove.ts; a label over the picture says which before the button is let go,
   // Escape cancels). Several items: Ctrl/⌘+click adds one or takes it out; a plain drag that starts on
@@ -455,6 +460,29 @@
   });
 
   // The right-click menu: on an object or arrow, or on the empty canvas.
+  // A double click on the empty canvas of a flowchart or swimlane diagram adds a shape
+  // (alone), and one inside a lane or group, below the band its name is drawn in, adds it
+  // to that lane — the add bar's 処理 (insertActions.ts), named at once over the diagram.
+  const addsShapeAt = (picked: Selected | undefined, event: MouseEvent): boolean => {
+    if (model.kind !== 'flowchart' || !svgOf()) return false;
+    const target = event.target;
+    if (!(target instanceof Element) || !host?.querySelector('#view')?.contains(target)) {
+      return false;
+    }
+    let lane: EditObject | undefined;
+    if (picked) {
+      if (picked.type !== 'node') return false;
+      const object = model.objects?.items.find(({ id }) => id === picked.id);
+      if (!object?.group) return false;
+      const rect = findElement(picked)?.getBoundingClientRect();
+      if (!rect || event.clientY - rect.top < 36) return false;
+      lane = object;
+    }
+    clearSelection();
+    void model.insert(insertShape(inputState.code, 'rect', t('canvas.defaultProcess'), lane));
+    return true;
+  };
+
   let menu = $state<{ x: number; y: number; target: 'selection' | 'canvas' } | undefined>();
 
   const inOwnUi = (target: EventTarget | null) =>
@@ -743,6 +771,13 @@
     const onDoubleClick = (event: MouseEvent) => {
       if (inOwnUi(event.target)) return;
       const picked = pickAt(event.target, event);
+      // On the empty canvas, or inside a lane / group below its name: a new shape there,
+      // its name open for typing (flowcharts and swimlanes, as the add bar's 処理).
+      if (addsShapeAt(picked, event)) {
+        event.stopPropagation();
+        event.preventDefault();
+        return;
+      }
       if (!picked) return;
       // Not svg-pan-zoom's zoom: a double click on an object renames it.
       event.stopPropagation();
@@ -904,6 +939,11 @@
     </div>
   {/if}
 {/each}
+
+<!-- The rename, typed over the selected object (F2, a double click, a new shape). -->
+<InlineRename
+  box={selection.current ? boxes[selectionKey(selection.current)] : undefined}
+  group={!!model.object?.group} />
 
 {#if band}
   <div

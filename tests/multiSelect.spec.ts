@@ -170,9 +170,9 @@ test.describe('Multi-select', () => {
     const after = await node(page, 'Middle').boundingBox();
     expect(Math.abs((after?.x ?? 0) - box.x)).toBeLessThan(2);
     expect(await code(page)).toBe(source);
-    expect(await selected(page)).toEqual(['B']);
+    await expect.poll(() => selected(page)).toEqual(['B']);
     await node(page, 'Start').click();
-    expect(await selected(page)).toEqual(['A']);
+    await expect.poll(() => selected(page)).toEqual(['A']);
   });
 
   test('the middle button and Space+drag pan the diagram and keep the selection', async ({

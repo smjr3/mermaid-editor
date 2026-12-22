@@ -38,7 +38,6 @@
   import { siblings } from '$/util/reorder';
   import { canConnect } from '$/util/selectionActions';
   import { allSelectable, commandByKey } from '$/util/selectionCommands';
-  import { inputState } from '$/util/state.svelte';
   import {
     historyCommand,
     isTypingTarget,

@@ -727,6 +727,8 @@ modifications as if they were local customizations.
 | Added    | `src/lib/util/diagramTitle.ts`                        |
 | Added    | `src/lib/util/displayName.test.ts`                    |
 | Added    | `src/lib/util/displayName.ts`                         |
+| Added    | `src/lib/util/dragMove.test.ts`                       |
+| Added    | `src/lib/util/dragMove.ts`                            |
 | Added    | `src/lib/util/drawioExport.test.ts`                   |
 | Added    | `src/lib/util/drawioExport.ts`                        |
 | Added    | `src/lib/util/editorLayout.svelte.ts`                 |
@@ -873,6 +875,7 @@ modifications as if they were local customizations.
 | Added    | `tests/contradictions.spec.ts`                        |
 | Modified | `tests/diagramUpdate.spec.ts`                         |
 | Deleted  | `tests/docMap.spec.ts`                                |
+| Added    | `tests/dragMove.spec.ts`                              |
 | Added    | `tests/editControls.spec.ts`                          |
 | Added    | `tests/editorAiGlyph.spec.ts`                         |
 | Added    | `tests/editorPanes.spec.ts`                           |

@@ -22,7 +22,7 @@ The standing constraints, which shape almost every decision recorded here:
 - **Keep the upstream delta small.** Prefer a feature flag or a wrapper over deleting or
   rewriting upstream code, so a future upstream merge takes their side and re-applies ours.
 - **Keep the boundary explicit.** `docs-dev/UPSTREAM.md` holds a regenerated inventory of
-  every locally changed path — currently **387**.
+  every locally changed path — currently **390**.
 - Public on GitHub and published to npmjs.org by `.github/workflows/publish.yml`
   (`PACKAGING.md`); it builds into a static site that any static host can serve, with a GitLab Pages example in `docs-dev/GITLAB-PAGES.md`.
 - Deployed to GitHub Pages at <https://smjr3.github.io/mermaid-editor/> on every push to `master` by
@@ -817,6 +817,21 @@ its layout orders a lane's nodes by id and arrows, not by the code, so a swap wo
 nothing. State and class diagrams are refused because their statements span lines. **No invisible
 objects are ever written**: an `~~~` link or a hidden node to force a position would change what
 the Mermaid text says to a reader, which the owner forbids; reorder works by line order alone.
+
+**Dragging a shape (2026-12-10, `dragMove.ts`, `SelectionLayer.svelte`).** A plain left drag that
+starts on a shape (`dragGesture` → `'move'`; the band still starts on the empty canvas, Space, the
+middle button and 移動 still pan) carries a dashed outline with a label saying what the drop will
+do, and selects the shape. mermaid keeps no positions, so a drop changes only what the code can
+say: dropped in another lane, subgraph or architecture group (or outside every one) the shape
+moves there through the 移動先 command (`moveNodeToLane` / `moveService`, the target lane
+highlighted; with several selected they all go); dropped beside the shapes of its row in a
+flowchart it takes that place through the same line swaps as 左へ / 右へ, repeated
+(`reorderSteps` reads the place from where the row is drawn, so BT/RL work; one undo step); a
+quadrant chart's point takes the coordinates it is dropped at (0–1, two decimals; points are now
+picked by name, `diagramPick.ts`). Anything else says 「ここには移せません」 and changes nothing;
+Escape cancels. Free positioning is deliberately absent: it would need stored coordinates or
+invisible objects. `tests/dragMove.spec.ts` covers subgraph, swimlane, architecture, row and
+quadrant drops and Escape.
 
 **Contradictory operations (0.2.2).** A pass that used the tools out of order and against each
 other (connect what is connected, undo from the keyboard after deleting with it, click away

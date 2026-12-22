@@ -39,7 +39,10 @@ export type RowControl = 'fill' | 'line' | 'select' | 'segmented' | 'toggle';
 const controls: Partial<Record<CommandKey, RowControl>> = {
   arrowHead: 'segmented',
   bold: 'toggle',
+  // One arrow at a time (selectionCommands.ts), so never a row of the multi view.
+  edgeFrom: 'select',
   edgeLength: 'segmented',
+  edgeTo: 'select',
   fillColor: 'fill',
   lineStyle: 'segmented',
   moveToLane: 'select',

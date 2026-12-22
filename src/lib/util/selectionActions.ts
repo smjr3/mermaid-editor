@@ -278,3 +278,35 @@ export const addStandalone = (
   const result = runAction(code, kind, action, { name: label });
   return result && { code: result.code, id: result.follow?.[key], name: result.name };
 };
+
+/** Local: one place an arrow's end can be moved to (出元 / 出先). */
+export interface EndChoice {
+  id: string;
+  /** The name shown; empty for a state diagram's start/end point (`[*]`), which has none. */
+  label: string;
+}
+
+/**
+ * Local: where an arrow's ends can go — the type's objects that an arrow can join
+ * (no lanes or groups, but a composite state; no sequence notes), a state diagram's
+ * `[*]`, and the arrow's own ends even when the list leaves them out, so the current
+ * value is always there to show.
+ */
+export const edgeEndChoices = (
+  kind: EditKind | undefined,
+  objects: EditObject[],
+  edge: EditEdge | undefined
+): EndChoice[] => {
+  if (!kind || !edge) return [];
+  const joinable = objects.filter((object) =>
+    kind === 'sequence' ? object.line === undefined : !object.group || kind === 'state'
+  );
+  const choices: EndChoice[] = joinable.map(({ id, label }) => ({ id, label }));
+  if (kind === 'state') choices.push({ id: '[*]', label: '' });
+  for (const id of [edge.from, edge.to]) {
+    if (!choices.some((choice) => choice.id === id)) {
+      choices.push({ id, label: objects.find((object) => object.id === id)?.label ?? id });
+    }
+  }
+  return choices;
+};

@@ -20,6 +20,7 @@
 <Button
   variant="ghost"
   size="sm"
+  class="px-2 md:px-3"
   data-testid={TID.undoButton}
   title={t('editor.undo')}
   aria-label={t('editor.undo')}
@@ -30,6 +31,7 @@
 <Button
   variant="ghost"
   size="sm"
+  class="px-2 md:px-3"
   data-testid={TID.redoButton}
   title={t('editor.redo')}
   aria-label={t('editor.redo')}

@@ -53,6 +53,8 @@
     'selectSame',
     'moveLeft',
     'moveRight',
+    'edgeFrom',
+    'edgeTo',
     'reverse',
     'connectFrom',
     'delete'

@@ -98,6 +98,8 @@ describe('the registry', () => {
       'lineStyle',
       'arrowHead',
       'edgeLength',
+      'edgeFrom',
+      'edgeTo',
       'reverse',
       'moveToLane',
       'moveLeft',
@@ -155,7 +157,7 @@ describe('on a flowchart', () => {
     ]);
   });
 
-  it('fits arrows: line, head, length, colour, reverse, delete', () => {
+  it('fits arrows: line, head, length, colour, ends, reverse, delete', () => {
     select(edge(1));
     expect(keys()).toEqual([
       'rename',
@@ -163,12 +165,15 @@ describe('on a flowchart', () => {
       'lineStyle',
       'arrowHead',
       'edgeLength',
+      'edgeFrom',
+      'edgeTo',
       'reverse',
       'delete',
       'selectSame'
     ]);
     selectMany([edge(0), edge(2)]);
     expect(keys()).not.toContain('rename');
+    expect(keys()).not.toContain('edgeFrom');
     expect(keys()).toContain('lineStyle');
   });
 
@@ -374,6 +379,43 @@ describe('on a flowchart', () => {
       expect(model.warning).toBe(t('sel.reverseDuplicate'));
     }
   );
+
+  it('出元 / 出先 list the shapes and move one arrow end', slow, async () => {
+    select(edge(1));
+    expect(current('edgeFrom')).toBe('B');
+    expect(current('edgeTo')).toBe('C');
+    expect(choices('edgeTo').map(({ text, value }) => `${value}:${text}`)).toEqual([
+      'A:Start',
+      'B:Middle',
+      'C:End',
+      'D:Pick'
+    ]);
+    await run('edgeTo', 'D');
+    expect(inputState.code).toContain('B --> D\n');
+    // C keeps its box though no arrow names it any more.
+    expect(inputState.code).toContain('  C[End]');
+    expect(current('edgeTo')).toBe('D');
+    // An arrow taken out of its lane stays selected under its new number, not a twin.
+    await load(
+      'flowchart LR\n  subgraph G\n    subgraph L1\n      A --> B\n    end\n    subgraph L2\n      A --> C\n    end\n  end'
+    );
+    select(edge(0));
+    await run('edgeTo', 'C');
+    expect(inputState.code).toContain('  end\n  A --> C');
+    expect(selection.current).toEqual({ index: 1, type: 'edge' });
+    // A state diagram's ends include its start and end point.
+    await load(states);
+    select(edge(2));
+    expect(choices('edgeTo').at(-1)).toEqual({ label: 'sel.endStartStop', value: '[*]' });
+    await run('edgeTo', '[*]');
+    expect(inputState.code).toContain('s2 --> [*]');
+    // Not the composite state a transition is inside (mermaid would nest it in itself).
+    await load('stateDiagram-v2\n  state G {\n    A --> B\n  }\n  C');
+    select(edge(0));
+    const ends = choices('edgeFrom').map(({ value }) => value);
+    expect(ends).toContain('C');
+    expect(ends).not.toContain('G');
+  });
 
   it('delete removes every selected item at once', slow, async () => {
     selectMany([node('C'), edge(2), node('D')]);

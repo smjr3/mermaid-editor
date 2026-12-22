@@ -644,6 +644,7 @@ modifications as if they were local customizations.
 | Added    | `src/lib/components/canvas/ArchAddForms.svelte`       |
 | Added    | `src/lib/components/canvas/CanvasPane.svelte`         |
 | Added    | `src/lib/components/canvas/FlowInsert.svelte`         |
+| Added    | `src/lib/components/canvas/InlineRename.svelte`       |
 | Added    | `src/lib/components/canvas/InsertBar.svelte`          |
 | Added    | `src/lib/components/canvas/InsertItems.svelte`        |
 | Added    | `src/lib/components/canvas/SelectionBar.svelte`       |
@@ -727,6 +728,8 @@ modifications as if they were local customizations.
 | Added    | `src/lib/util/diagramTitle.ts`                        |
 | Added    | `src/lib/util/displayName.test.ts`                    |
 | Added    | `src/lib/util/displayName.ts`                         |
+| Added    | `src/lib/util/dragMove.test.ts`                       |
+| Added    | `src/lib/util/dragMove.ts`                            |
 | Added    | `src/lib/util/drawioExport.test.ts`                   |
 | Added    | `src/lib/util/drawioExport.ts`                        |
 | Added    | `src/lib/util/editorLayout.svelte.ts`                 |
@@ -872,7 +875,9 @@ modifications as if they were local customizations.
 | Added    | `tests/contextMenu.spec.ts`                           |
 | Added    | `tests/contradictions.spec.ts`                        |
 | Modified | `tests/diagramUpdate.spec.ts`                         |
+| Added    | `tests/directEdit.spec.ts`                            |
 | Deleted  | `tests/docMap.spec.ts`                                |
+| Added    | `tests/dragMove.spec.ts`                              |
 | Added    | `tests/editControls.spec.ts`                          |
 | Added    | `tests/editorAiGlyph.spec.ts`                         |
 | Added    | `tests/editorPanes.spec.ts`                           |

@@ -16,6 +16,7 @@ import {
   canConnect,
   colorSyntaxFor,
   connect,
+  edgeEndChoices,
   neighbour,
   reverseDuplicates
 } from './selectionActions';
@@ -231,5 +232,32 @@ describe('reverseDuplicates', () => {
     expect(reverseDuplicates(edges, edges[0])).toBe(true);
     // A -yes-> B turned round keeps its label, and B → A has none.
     expect(reverseDuplicates(edges, edges[2])).toBe(false);
+  });
+});
+
+describe('edgeEndChoices', () => {
+  const ids = async (code: string, index: number) => {
+    const kind = editKind(code);
+    const edge = (await editableEdges(code))?.items[index];
+    return edgeEndChoices(kind, await objectsOf(code), edge).map(({ id }) => id);
+  };
+
+  it('lists the objects an arrow can join, not lanes or notes', async () => {
+    const lanes = 'flowchart LR\n  subgraph L\n    A --> B\n  end\n  C';
+    expect(await ids(lanes, 0)).toEqual(['A', 'B', 'C']);
+    const seq = 'sequenceDiagram\n  A->>B: hi\n  Note over A: n\n  participant C';
+    expect(await ids(seq, 0)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('offers a state diagram its start and end point and composite states', async () => {
+    const state = 'stateDiagram-v2\n  [*] --> Idle\n  state G {\n    Inner\n  }';
+    const found = await ids(state, 0);
+    expect(found).toContain('[*]');
+    expect(found).toContain('G');
+    expect(found).toContain('Idle');
+  });
+
+  it('is empty without an arrow', () => {
+    expect(edgeEndChoices('flowchart', [], undefined)).toEqual([]);
   });
 });

@@ -35,8 +35,10 @@
   import DropdownNavMenu from './DropdownNavMenu.svelte';
 
   // Local: the editor's header — the app name, undo/redo, then 新規 ▾ (形式から作る… /
-  // サンプルから作る…), 共有 and 書き出す, and after a divider 使い方, 履歴, 初期化 and
-  // light/dark. `children` holds what a deployment switches on (Mermaid Chart links).
+  // サンプルから作る…, and after a line すべて消して最初から… — 初期化, kept out of the
+  // header's own buttons since it clears everything), 共有 and 書き出す, and after a divider
+  // 使い方, 履歴 and light/dark. On a phone-width screen the words of the buttons give way
+  // to their icons. `children` holds what a deployment switches on (Mermaid Chart links).
   interface Props {
     children?: Snippet;
     hidePromotion?: boolean;
@@ -76,6 +78,7 @@
   };
 
   let newMenuOpen = $state(false);
+  let resetOpen = $state(false);
   const openNew = (tab: NewDialogTab) => {
     newMenuOpen = false;
     openDialog('new', tab);
@@ -113,16 +116,17 @@
 {/if}
 
 <nav
-  class="z-50 flex h-[46px] shrink-0 items-center gap-2 border-b border-border px-3"
+  class="z-50 flex h-[46px] shrink-0 items-center gap-0.5 border-b border-border px-1.5 md:gap-2 md:px-3"
   data-testid={TID.headerBar}>
   <a
     href={resolve('/', {})}
-    class="flex items-center gap-2 font-semibold whitespace-nowrap text-accent"
+    class="flex shrink-0 items-center gap-2 font-semibold whitespace-nowrap text-accent"
     data-testid={TID.appIcon}>
     <img class="size-6" src={asset('/favicon.svg')} alt="" />
-    {t('nav.appTitle')}
+    <!-- Phone width: the icon alone, so the actions fit. -->
+    <span class="hidden md:inline">{t('nav.appTitle')}</span>
   </a>
-  <div class="ml-2 flex items-center">
+  <div class="flex items-center md:ml-2">
     <UndoRedoButtons />
   </div>
   <div class="flex-1"></div>
@@ -133,10 +137,11 @@
     data-testid={TID.wsHeaderActions}>
     <Popover.Root bind:open={newMenuOpen}>
       <Popover.Trigger
-        class="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm hover:bg-muted [&_svg]:size-5"
+        class="inline-flex h-8 items-center gap-1 rounded-md border border-input bg-background px-2 text-xs font-medium shadow-sm hover:bg-muted md:px-3 [&_svg]:size-5"
+        aria-label={t('ws.newMenu')}
         data-testid={TID.wsNewMenu}>
         <NewIcon />
-        {t('ws.newMenu')}
+        <span class="hidden sm:inline">{t('ws.newMenu')}</span>
         <ExpandIcon />
       </Popover.Trigger>
       <Popover.Content align="end" class="flex w-56 flex-col p-1">
@@ -149,33 +154,37 @@
             {item.label}
           </button>
         {/each}
+        <div class="my-1 border-t border-border" role="separator"></div>
+        <ResetAllButton dialog={false} onpick={() => (newMenuOpen = false)} bind:open={resetOpen} />
       </Popover.Content>
     </Popover.Root>
     <Button
       variant="outline"
       size="sm"
-      class="[&_svg]:size-5"
+      class="px-2 md:px-3 [&_svg]:size-5"
+      aria-label={t('ws.share')}
       data-testid={TID.wsShareButton}
       onclick={() => openDialog('share')}>
       <ShareIcon />
-      {t('ws.share')}
+      <span class="hidden sm:inline">{t('ws.share')}</span>
     </Button>
     <Button
       variant="accent"
       size="sm"
-      class="[&_svg]:size-5"
+      class="px-2 md:px-3 [&_svg]:size-5"
+      aria-label={t('ws.export')}
       data-testid={TID.wsExportButton}
       onclick={() => openDialog('export')}>
       <DownloadIcon class="rotate-180" />
-      {t('ws.export')}
+      <span class="hidden sm:inline">{t('ws.export')}</span>
     </Button>
   </div>
   {#if env.isEnabledCommunityLinks}
     <DropdownNavMenu icon={GithubIcon} links={githubLinks} />
   {/if}
   {@render children?.()}
-  <Separator orientation="vertical" class="mx-1 h-6" />
-  <div class="flex items-center gap-1">
+  <Separator orientation="vertical" class="mx-1 hidden h-6 md:block" />
+  <div class="flex items-center md:gap-1">
     <HelpButton />
     <GuideTour />
     <Toggle
@@ -186,7 +195,8 @@
       aria-label={t('editor.historyToggle')}>
       <HistoryIcon />
     </Toggle>
-    <ResetAllButton />
+    <!-- 初期化's confirmation; the item that opens it is in 新規 ▾. -->
+    <ResetAllButton item={false} bind:open={resetOpen} />
     <Button
       variant="ghost"
       size="icon"

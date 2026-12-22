@@ -9,6 +9,7 @@
   import { TID } from '$/constants';
   import { t } from '$/i18n';
   import type { EdgeHead, EdgeStyle } from '$/util/diagramModify';
+  import { displayName } from '$/util/displayName';
   import { selectionModel as model } from '$/util/selectionModel.svelte';
   import DeleteIcon from '~icons/material-symbols/delete-outline-rounded';
 
@@ -30,9 +31,37 @@
 
 {#if edge}
   <PanelGroup>
+    <!-- Local: 出元 → 出先, each a list of the objects the end can move to (setEdgeEnd). -->
     <FieldRow label={t('insp.edgeEnds')}>
-      <span class="truncate text-sm font-semibold" title={edge.title} data-testid={TID.inspEdgeEnds}
-        >{edge.title}</span>
+      <div
+        class="flex min-w-0 flex-1 items-center gap-1"
+        title={edge.title}
+        data-testid={TID.inspEdgeEnds}>
+        {#each ['from', 'to'] as const as end, i (end)}
+          {#if i === 1}<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true"
+              >→</span
+            >{/if}
+          <select
+            class="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-1 text-xs font-semibold text-foreground"
+            value={edge[end]}
+            aria-label={t(end === 'from' ? 'sel.cmd.edgeFrom' : 'sel.cmd.edgeTo')}
+            data-testid={end === 'from' ? TID.inspEdgeFrom : TID.inspEdgeTo}
+            onchange={(event) => {
+              const select = event.currentTarget;
+              const value = select.value;
+              // Shows the current end again until the code (and so `edge`) changes.
+              select.value = edge[end];
+              void model.setEdgeEnd(end, value);
+            }}>
+            {#each model.endChoices as choice (choice.id)}
+              <option value={choice.id}
+                >{choice.id === '[*]'
+                  ? t('sel.endStartStop')
+                  : displayName(choice.label, choice.id, model.endChoices)}</option>
+            {/each}
+          </select>
+        {/each}
+      </div>
     </FieldRow>
     {#if can && can.styles.length > 0}
       <FieldRow label={t('insp.edgeStyle')}>

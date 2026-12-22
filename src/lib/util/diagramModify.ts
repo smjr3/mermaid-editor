@@ -691,24 +691,51 @@ const rewriteFlowEdge = (
   const expanded = expandChain(chain);
   const changed = change(expanded[position]);
   let removedLink = '';
-  if (changed) {
-    expanded[position] = changed;
-  } else {
-    // Deleted: a shape its nodes carried moves to their next mention, or stays as a statement.
-    const [removed] = expanded.splice(position, 1);
-    removedLink = removed.links[0] ?? '';
+  // A shape the nodes it no longer names carried moves to their next mention, or stays
+  // as a statement of its own (where the arrow was), so the node keeps its shape.
+  const keep = (gone: NodeRef[]) => {
     const left: Chain[] = [];
-    for (const node of removed.groups.flat()) {
+    for (const node of gone) {
       const later = expanded.flatMap((c) => c.groups.flat()).find((n) => n.id === node.id);
       if (later && hasShape(node)) later.text = node.text;
       else if (!later) left.push({ groups: [[node]], links: [] });
     }
     expanded.splice(position, 0, ...left);
+    return new Set(left.map((c) => c.groups[0][0].id));
+  };
+  let leftIds = new Set<string>();
+  if (changed) {
+    // Local: an end moved to another node (setEdgeEnd) leaves the old node behind.
+    const [before] = expanded.splice(position, 1, changed);
+    const after = changed.groups.flat();
+    const gone: NodeRef[] = [];
+    for (const node of before.groups.flat()) {
+      if (after.some((n) => n.id === node.id && n.text === node.text)) continue;
+      // Still named on the arrow (a self-loop's other end): its shape moves there.
+      const same = after.find((n) => n.id === node.id);
+      if (!same) gone.push(node);
+      else if (hasShape(node)) same.text = node.text;
+    }
+    if (gone.length > 0) {
+      expanded.splice(position, 1);
+      leftIds = keep(gone);
+      expanded.splice(position + leftIds.size, 0, changed);
+    }
+  } else {
+    // Deleted.
+    const [removed] = expanded.splice(position, 1);
+    removedLink = removed.links[0] ?? '';
+    leftIds = keep(removed.groups.flat());
   }
   const chains = [...line.chains];
   chains.splice(edge.chain, 1, ...expanded);
   const bare = writeChains(lines, new Map([[line.index, { chains, indent: line.indent }]]));
-  if (!changed) {
+  if (changed) {
+    dropRedundantBare(
+      lines,
+      bare.filter(({ id }) => leftIds.has(id))
+    );
+  } else {
     dropRedundantBare(lines, bare);
     renumberLinkStyles(lines, afterRemoving(new Set([index])));
     // Local: the arrow's `id@{ … }` statement goes with it; left alone it would draw a node.
@@ -2266,7 +2293,9 @@ const rewriteStatement = (
   if (!syntax || !match || edge.line === undefined) return code;
   const statement = syntax.parse(match);
   const next = change(statement, syntax);
-  if (kind === 'sequence' && (!next || next.from !== statement.from)) {
+  // `+` activates the receiver, `-` deactivates the sender: the marker goes when that end does.
+  const marked = statement.parts.mark === '+' ? 'to' : 'from';
+  if (kind === 'sequence' && (!next || next[marked] !== statement[marked])) {
     unpairActivation(lines, edge.line, statement);
     if (next) next.parts = { ...next.parts, mark: '' };
   }
@@ -2303,6 +2332,189 @@ export const reverseEdge = (code: string, kind: EditKind, edge: EditEdge): strin
         links: chain.links
       }))
     : rewriteStatement(code, kind, edge, (s, syntax) => syntax.reverse(s));
+
+/**
+ * Local: the arrow starting at (`from`) or leading to (`to`) another object, everything
+ * else about it (label, line, head, colour, number) kept. A flowchart node the arrow
+ * leaves keeps its shape (moved to its next mention, or as a statement of its own).
+ */
+export const setEdgeEnd = (
+  code: string,
+  kind: EditKind,
+  edge: EditEdge,
+  end: 'from' | 'to',
+  id: string
+): string => movedEdgeEnd(code, kind, edge, end, id).code;
+
+/** Local: setEdgeEnd, with the arrow's number afterwards (an arrow taken out of a lane moves). */
+export const movedEdgeEnd = (
+  code: string,
+  kind: EditKind,
+  edge: EditEdge,
+  end: 'from' | 'to',
+  id: string
+): { code: string; index: number } => {
+  if (kind === 'flowchart') {
+    if ((end === 'from' ? edge.from : edge.to) === id) return { code, index: edge.index };
+    const next = rewriteFlow(code, edge.index, (chain) => {
+      const groups = [...chain.groups];
+      groups[end === 'from' ? 0 : 1] = [{ id, text: id }];
+      return { groups, links: chain.links };
+    });
+    return keepLane(next, edge.index, id, laneOfNode(splitLines(code).lines, id));
+  }
+  return { code: statementEnd(code, kind, edge, end, id), index: edge.index };
+};
+
+const statementEnd = (
+  code: string,
+  kind: EditKind,
+  edge: EditEdge,
+  end: 'from' | 'to',
+  id: string
+): string => {
+  if ((end === 'from' ? edge.from : edge.to) === id) return code;
+  const next = rewriteStatement(code, kind, edge, (s) => {
+    // An architecture end that was a group (`g{group}:R`) now names a service.
+    const group = end === 'from' ? 'groupA' : 'groupB';
+    const parts = group in s.parts ? { ...s.parts, [group]: '' } : s.parts;
+    return { ...s, [end]: id, parts };
+  });
+  // An object only this arrow declared stays, declared on its own just above it.
+  const left = end === 'from' ? edge.from : edge.to;
+  const declare = declarations[kind];
+  const { eol, lines } = splitLines(next);
+  // Lifelines keep their order, whether the one left is still named or not.
+  if (kind === 'sequence') {
+    return keepLifelines(splitLines(code).lines, lines, left, edge.line ?? 0).join(eol);
+  }
+  if (!declare || edge.line === undefined || left === '[*]' || mentioned(lines, left)) return next;
+  const indent = /^\s*/.exec(lines[edge.line] ?? '')?.[0] ?? '';
+  lines.splice(edge.line, 0, `${indent}${declare(left)}`);
+  return lines.join(eol);
+};
+
+/**
+ * Local: an arrow written inside a lane draws a node it names into that lane. When the
+ * node an end moved to is no longer in its own lane, the arrow goes after the outermost
+ * lane around it (as moveNodeToLane does), its other nodes stay behind as statements of
+ * their own, and `linkStyle` follows the arrows.
+ */
+const keepLane = (
+  code: string,
+  index: number,
+  id: string,
+  lane: string
+): { code: string; index: number } => {
+  const unchanged = { code, index };
+  const { eol, lines } = splitLines(code);
+  if (laneOfNode(lines, id) === lane) return unchanged;
+  const flow = flowLines(lines);
+  const before = flowEdges(flow);
+  const edge = before.find((candidate) => candidate.index === index);
+  const line = edge && flow.find((candidate) => candidate.index === edge.line);
+  const around = edge
+    ? subgraphRanges(lines).filter(({ end, start }) => edge.line > start && edge.line < end)
+    : [];
+  if (!edge || !line || around.length === 0) return unchanged;
+  const chain = line.chains[edge.chain];
+  const stay = chain.groups.flat().filter((node) => node.id !== id);
+  const outer = around.reduce((a, b) => (a.start < b.start ? a : b));
+  const bare: Chain = {
+    groups: chain.groups.map((group) => group.map((node) => ({ id: node.id, text: node.id }))),
+    links: chain.links
+  };
+  lines.splice(outer.end + 1, 0, renderChain(' '.repeat(indentOf(lines[outer.start])), bare));
+  lines.splice(
+    edge.line,
+    1,
+    ...stay.map((node) => renderChain(line.indent, { groups: [[node]], links: [] }))
+  );
+  // The arrows in their new order, by their old numbers: the moved one comes after every
+  // arrow up to the lane's end (matching by ends would mix it up with a twin).
+  const others = before.filter((other) => other.index !== index);
+  const order = [
+    ...others.filter((other) => other.line <= outer.end),
+    edge,
+    ...others.filter((other) => other.line > outer.end)
+  ].map((item) => item.index);
+  const map = new Map(order.map((old, position) => [old, position]));
+  renumberLinkStyles(lines, (old) => map.get(old));
+  return { code: lines.join(eol), index: map.get(index) ?? index };
+};
+
+/** Local: the participants a sequence line names, if it is a message or a note (not a declaration). */
+const namedBy = (line: string): string[] => {
+  const message = sequenceSyntax.pattern.exec(line);
+  if (message) return [message[2], message[6]];
+  const note = /^\s*note\s+(?:left\s+of|right\s+of|over)\s+([^:]+):/i.exec(line);
+  return note ? note[1].split(',').map((name) => name.trim()) : [];
+};
+
+/** Local: a sequence diagram's participants in the order they first appear (declared or not). */
+const appearance = (lines: string[]): string[] => {
+  const seen: string[] = [];
+  for (const line of lines) {
+    const declared = /^\s*(?:create\s+)?(?:participant|actor)\s+([\p{L}\p{N}_]+)/u.exec(line);
+    for (const id of declared ? [declared[1]] : namedBy(line)) {
+      if (!seen.includes(id)) seen.push(id);
+    }
+  }
+  return seen;
+};
+
+/**
+ * Local: the lifelines in the order they had (`before`'s), the participant an arrow left
+ * included: where moving an end changed that order, the participants are declared,
+ * in that order, after the declarations above the first message (or the header).
+ */
+const keepLifelines = (before: string[], lines: string[], left: string, line: number): string[] => {
+  const after = appearance(lines);
+  const target = appearance(before).filter((name) => name === left || after.includes(name));
+  if (after.join('\n') === target.join('\n')) return lines;
+  // One no message names any more: declared just after the one that named it, if that is its place.
+  if (!after.includes(left)) {
+    const tried = [...lines];
+    tried.splice(line + 1, 0, `${/^\s*/.exec(lines[line] ?? '')?.[0] ?? ''}participant ${left}`);
+    if (appearance(tried).join('\n') === target.join('\n')) return tried;
+  }
+  const first = lines.findIndex((text) => namedBy(text).length > 0);
+  const header = headerIndex(lines);
+  let at = lines
+    .slice(0, first === -1 ? lines.length : first)
+    .findLastIndex((text) => /^\s*(?:participant|actor)\s+/.test(text));
+  if (at < header) at = header;
+  const early = appearance(lines.slice(0, at + 1));
+  const rest = target.filter((name) => !early.includes(name));
+  // As few declarations as put them back in order: the rest follow by their first mention.
+  const count = rest.findIndex((_, n) => {
+    const declared = rest.slice(0, n);
+    const order = [
+      ...early,
+      ...declared,
+      ...after.filter((x) => ![...early, ...declared].includes(x))
+    ];
+    return order.join('\n') === target.join('\n');
+  });
+  const indent = /^\s*/.exec(lines[first] ?? '')?.[0] || '  ';
+  lines.splice(
+    at + 1,
+    0,
+    ...rest
+      .slice(0, count === -1 ? rest.length : count)
+      .map((name) => `${indent}participant ${name}`)
+  );
+  return lines;
+};
+
+/** Local: how a type declares an object on its own line (architecture and C4 always do). */
+const declarations: Partial<Record<EditKind, (id: string) => string>> = {
+  block: (id) => id,
+  class: (id) => `class ${id}`,
+  er: (id) => id,
+  sequence: (id) => `participant ${id}`,
+  state: (id) => id
+};
 
 /** The arrow drawn solid, dotted or thick. */
 export const setEdgeStyle = (

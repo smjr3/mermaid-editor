@@ -64,22 +64,22 @@ test.describe('Multi-select', () => {
     expect(Math.abs(endBox.x - outlineBox.x)).toBeLessThan(8);
 
     await node(page, 'Other').click({ modifiers: ['Control'] });
-    expect(await selected(page)).toEqual(['A', 'C', 'D']);
+    await expect.poll(() => selected(page)).toEqual(['A', 'C', 'D']);
     // Ctrl+click on a selected item takes it out; the primary becomes the last left.
     await node(page, 'Other').click({ modifiers: ['Control'] });
-    expect(await selected(page)).toEqual(['A', 'C']);
+    await expect.poll(() => selected(page)).toEqual(['A', 'C']);
     await expect(primary(page)).toHaveAttribute('data-selected', 'C');
     await node(page, 'End').click({ modifiers: ['Control'] });
-    expect(await selected(page)).toEqual(['A']);
+    await expect.poll(() => selected(page)).toEqual(['A']);
     await expect(primary(page)).toHaveAttribute('data-selected', 'A');
 
     // An arrow joins too.
     await page.locator('#view g.edgeLabel', { hasText: 'yes' }).click({ modifiers: ['Control'] });
-    expect(await selected(page)).toEqual(['A', 'edge-0']);
+    await expect.poll(() => selected(page)).toEqual(['A', 'edge-0']);
 
     // A plain click replaces the list.
     await node(page, 'Middle').click();
-    expect(await selected(page)).toEqual(['B']);
+    await expect.poll(() => selected(page)).toEqual(['B']);
 
     // Escape clears everything.
     await node(page, 'End').click({ modifiers: ['Control'] });
@@ -151,23 +151,28 @@ test.describe('Multi-select', () => {
     expect((await selected(page)).sort()).toEqual(['A', 'B', 'D', 'edge-0']);
   });
 
-  test('a plain drag that starts on a node neither pans nor draws the band; the click selects', async ({
+  test('a plain drag that starts on a node neither pans nor draws the band; it drags the shape', async ({
     page
   }) => {
     const before = await viewTransform(page);
+    const source = await code(page);
     const box = await node(page, 'Middle').boundingBox();
     if (!box) throw new Error('box missing');
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 40, { steps: 4 });
     await expect(page.getByTestId(TID.selectionBand)).toBeHidden();
+    // Dragging a shape (dragMove.ts): it is selected, and with nowhere to go the drop says so.
+    await expect(page.getByTestId(TID.dragGhost)).toHaveAttribute('data-ok', 'false');
     await page.mouse.up();
+    await expect(page.getByTestId(TID.dragGhost)).toBeHidden();
     expect(await viewTransform(page)).toBe(before);
     const after = await node(page, 'Middle').boundingBox();
     expect(Math.abs((after?.x ?? 0) - box.x)).toBeLessThan(2);
-    await expect(outlines(page)).toHaveCount(0);
-    await node(page, 'Middle').click();
-    expect(await selected(page)).toEqual(['B']);
+    expect(await code(page)).toBe(source);
+    await expect.poll(() => selected(page)).toEqual(['B']);
+    await node(page, 'Start').click();
+    await expect.poll(() => selected(page)).toEqual(['A']);
   });
 
   test('the middle button and Space+drag pan the diagram and keep the selection', async ({

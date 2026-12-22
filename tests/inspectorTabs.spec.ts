@@ -5,6 +5,7 @@ import {
   activeTab,
   closeLook,
   crumb,
+  edgeEnds,
   expectAtRoot,
   expectSelected,
   openLook,
@@ -126,7 +127,7 @@ test.describe('Inspector tabs', () => {
     await openTab(page, 'edge');
     await expect(page.getByTestId(TID.inspPickItem)).toHaveCount(2);
     await page.locator(`[data-testid="${TID.inspPickItem}"][data-index="1"]`).click();
-    await expect(page.getByTestId(TID.inspEdgeEnds)).toContainText('Pick');
+    await expect(edgeEnds(page)).toContainText(['Pick']);
     await expect(activeTab(page)).toHaveAttribute('data-tab', 'edge');
 
     // 図全体 clears the selection, as Esc does.
@@ -269,7 +270,7 @@ test.describe('Inspector connection rows', () => {
     await pickObject(page, 'B');
     await rows.nth(1).getByTestId(TID.inspLinkEdge).first().focus();
     await page.keyboard.press('Space');
-    await expect(page.getByTestId(TID.inspEdgeEnds)).toContainText('Pick');
+    await expect(edgeEnds(page)).toContainText(['Pick']);
   });
 });
 

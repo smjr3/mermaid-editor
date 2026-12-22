@@ -78,14 +78,14 @@
          change of selection while a rename is open. -->
     {#if object.noRename}
       <FieldRow label={t('sel.name')}>
-        <span class="truncate text-xs text-muted-foreground">{t('edit.noRename')}</span>
+        <span class="text-xs leading-snug text-muted-foreground">{t('edit.noRename')}</span>
       </FieldRow>
     {/if}
 
     {#if model.node && (model.node.shape !== undefined || model.node.icon)}
       <FieldRow label={t('sel.shape')}>
         {#if model.node.icon || model.node.shape === undefined}
-          <span class="truncate text-xs text-muted-foreground" title={t('edit.shapeIcon')}
+          <span class="text-xs leading-snug text-muted-foreground" title={t('edit.shapeIcon')}
             >{t('edit.shapeIcon')}</span>
         {:else}
           <!-- Every shape mermaid draws (flowShapes.ts): the Add card's five first, then the rest. -->
@@ -157,6 +157,8 @@
         {#if model.textStyle}
           {@const style = model.textStyle}
           <Segmented
+            dense
+            full
             value={style.size}
             ariaLabel={t('sel.size')}
             testID={TID.inspTextSize}
@@ -179,8 +181,9 @@
             data-testid={TID.inspTextBold}
             onclick={() => model.setTextStyle({ bold: !style.bold })}>B</button>
         {:else}
-          <span class="min-w-0 truncate text-xs text-muted-foreground" title={t('colors.textC4')}
-            >{t('colors.textC4')}</span>
+          <span
+            class="min-w-0 text-xs leading-snug text-muted-foreground"
+            title={t('colors.textC4')}>{t('colors.textC4')}</span>
         {/if}
         <Button
           size="sm"

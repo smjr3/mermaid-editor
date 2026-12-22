@@ -432,6 +432,12 @@ export const ja = {
   'canvas.defaultEnd': '終了',
   'canvas.defaultProcess': '新しい処理',
   'canvas.defaultStart': '開始',
+  'canvas.dragNone': 'ここには移せません',
+  'canvas.dragOut': 'レーンの外へ移動',
+  'canvas.dragOutGroup': 'グループの外へ移動',
+  'canvas.dragPoint': '位置 ({x}, {y}) へ移動',
+  'canvas.dragReorder': 'この位置へ並べ替え',
+  'canvas.dragToLane': '「{name}」へ移動',
   'canvas.edgeForm': '既存の2つをつなぐ…',
   'canvas.fit': '全体',
   'canvas.formClose': '閉じる',
@@ -762,11 +768,11 @@ export const ja = {
   'guide.step3.body':
     'ヘッダーの「新規」で別の図を作り、「共有」でリンクや埋め込みコードを、「書き出す」で PNG・SVG などを保存します。くわしい説明は「使い方」にあります。',
   'guide.step3.title': '新規・共有・書き出すはヘッダーに',
-  'header.reset': '初期化',
   'header.resetBody':
     '図のコード、設定（JSON）、表示位置、選択をすべて消して、最初の図に戻します。履歴に保存した内容は残ります。この操作は元に戻せません。',
   'header.resetCancel': 'キャンセル',
   'header.resetConfirm': 'すべて初期化する',
+  'header.resetMenu': 'すべて消して最初から…',
   'header.resetTitle': 'すべて初期化しますか？',
   'header.resetTooltip': '図を最初の状態にすべて戻す',
   'help.button': '使い方',
@@ -1020,7 +1026,7 @@ export const ja = {
   'insp.tabs': '設定の対象',
   'insp.textSize': '文字の大きさ',
   'insp.tip':
-    '図形や矢印をクリックするか上のタブで選ぶと、ここがその設定に変わります。右クリックでも操作できます。',
+    '図形や矢印をクリックするか上のタブで選ぶと、ここがその設定に変わります。右クリックでも操作できます。フローチャートでは何もないところをダブルクリックすると図形を追加できます。',
   'insp.tipGantt':
     'バーをクリックすると、そのタスクの設定に変わります。まとめて直すには上の「表」へ。',
   'insp.titleNone': 'なし',
@@ -1353,6 +1359,8 @@ export const ja = {
   'sel.cmd.count': '{count} 個を選択中',
   'sel.cmd.custom': 'ほかの色',
   'sel.cmd.downstream': 'この先にあるものすべて',
+  'sel.cmd.edgeFrom': '出元',
+  'sel.cmd.edgeTo': '出先',
   'sel.cmd.mixed': 'まちまち',
   'sel.cmd.moveLeft': '左へ',
   'sel.cmd.moveRight': '右へ',
@@ -1370,11 +1378,12 @@ export const ja = {
   'sel.edgeColor': '線の色',
   'sel.edgeStyle': '線の種類',
   'sel.emptyName': '名前を入力してください。',
+  'sel.endStartStop': '開始・終了（●）',
   'sel.fit': '画面に合わせる',
   'sel.head': '矢じり',
   'sel.icon': 'アイコン',
   'sel.keys':
-    'キー: Enter で次の図形を追加、Tab で分岐を追加、Delete で削除、F2 で名前を変更、矢印キーで矢印をたどる、Esc で選択を解除、Ctrl+Z で元に戻す。ダブルクリックで名前を変更、右クリックでメニュー。',
+    'キー: Enter で次の図形を追加、Tab で分岐を追加、Delete で削除、F2 で名前を変更、矢印キーで矢印をたどる、Esc で選択を解除、Ctrl+Z で元に戻す。ダブルクリックでその場で名前を変更（何もないところなら図形を追加）、右クリックでメニュー。',
   'sel.keysLabel': 'キーとマウスの操作',
   'sel.label': 'ラベル',
   'sel.line': '線',
@@ -1554,5 +1563,9 @@ export const ja = {
   'ws.newFromSample': 'サンプルから作る…',
   'ws.newFromType': '形式から作る…',
   'ws.newMenu': '新規',
-  'ws.share': '共有'
+  'ws.share': '共有',
+  'ws.tabCode': 'コード',
+  'ws.tabDiagram': '図',
+  'ws.tabPanel': '設定',
+  'ws.tabs': '表示する欄'
 } as const;

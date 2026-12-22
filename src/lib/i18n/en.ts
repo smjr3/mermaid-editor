@@ -430,6 +430,12 @@ export const en = {
   'canvas.defaultEnd': 'End',
   'canvas.defaultProcess': 'New step',
   'canvas.defaultStart': 'Start',
+  'canvas.dragNone': 'Cannot move here',
+  'canvas.dragOut': 'Move out of the lane',
+  'canvas.dragOutGroup': 'Move out of the group',
+  'canvas.dragPoint': 'Move to ({x}, {y})',
+  'canvas.dragReorder': 'Reorder to this place',
+  'canvas.dragToLane': 'Move to "{name}"',
   'canvas.edgeForm': 'Connect two existing shapes…',
   'canvas.fit': 'Fit',
   'canvas.formClose': 'Close',
@@ -760,11 +766,11 @@ export const en = {
   'guide.step3.body':
     'New in the header starts another diagram, Share gives links and embed code, and Export saves PNG, SVG and more. How to use explains everything.',
   'guide.step3.title': 'New, Share and Export are in the header',
-  'header.reset': 'Reset',
   'header.resetBody':
     'This clears the diagram, its config (JSON), the view position and the selection, and starts again from the sample diagram. Saved History entries are kept. This cannot be undone.',
   'header.resetCancel': 'Cancel',
   'header.resetConfirm': 'Reset everything',
+  'header.resetMenu': 'Clear everything and start over…',
   'header.resetTitle': 'Reset everything?',
   'header.resetTooltip': 'Reset everything to the starting diagram',
   'help.button': 'How to use',
@@ -1019,7 +1025,7 @@ export const en = {
   'insp.tabs': 'What the settings apply to',
   'insp.textSize': 'Text size',
   'insp.tip':
-    'Click a shape, arrow or lane, or pick one from the tabs above, to change it here. Right-click offers the same actions.',
+    'Click a shape, arrow or lane, or pick one from the tabs above, to change it here. Right-click offers the same actions. In a flowchart, double-click the empty canvas to add a node.',
   'insp.tipGantt':
     'Click a bar to change that task here. To edit many at once, use the table above.',
   'insp.titleNone': 'None',
@@ -1355,6 +1361,8 @@ export const en = {
   'sel.cmd.count': '{count} selected',
   'sel.cmd.custom': 'Other colour',
   'sel.cmd.downstream': 'Everything downstream',
+  'sel.cmd.edgeFrom': 'From',
+  'sel.cmd.edgeTo': 'To',
   'sel.cmd.mixed': 'Mixed',
   'sel.cmd.moveLeft': 'Move left',
   'sel.cmd.moveRight': 'Move right',
@@ -1372,11 +1380,12 @@ export const en = {
   'sel.edgeColor': 'Line colour',
   'sel.edgeStyle': 'Line',
   'sel.emptyName': 'Type a name first.',
+  'sel.endStartStop': 'Start / end (●)',
   'sel.fit': 'Fit to view',
   'sel.head': 'Arrowhead',
   'sel.icon': 'Icon',
   'sel.keys':
-    'Keys: Enter adds the next node, Tab adds a branch, Delete deletes, F2 renames, the arrow keys move along the arrows, Esc clears the selection, Ctrl+Z undoes. Double-click to rename, right-click for a menu.',
+    'Keys: Enter adds the next node, Tab adds a branch, Delete deletes, F2 renames, the arrow keys move along the arrows, Esc clears the selection, Ctrl+Z undoes. Double-click to rename in place (on the empty canvas: add a node), right-click for a menu.',
   'sel.keysLabel': 'Keyboard and mouse',
   'sel.label': 'Label',
   'sel.line': 'Line',
@@ -1557,5 +1566,9 @@ export const en = {
   'ws.newFromSample': 'From a sample…',
   'ws.newFromType': 'From a diagram type…',
   'ws.newMenu': 'New',
-  'ws.share': 'Share'
+  'ws.share': 'Share',
+  'ws.tabCode': 'Code',
+  'ws.tabDiagram': 'Diagram',
+  'ws.tabPanel': 'Settings',
+  'ws.tabs': 'Shown pane'
 } as const;

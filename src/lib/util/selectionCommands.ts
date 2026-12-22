@@ -79,6 +79,8 @@ export type CommandKey =
   | 'lineStyle'
   | 'arrowHead'
   | 'edgeLength'
+  | 'edgeFrom'
+  | 'edgeTo'
   | 'reverse'
   | 'moveToLane'
   | 'moveLeft'
@@ -654,6 +656,24 @@ export const selectionCommands: SelectionCommand[] = [
       );
     }
   },
+  // 出元 / 出先: one arrow's start or end moved to another object; everything else about
+  // the arrow stays (setEdgeEnd). One arrow at a time: several would all meet at one place.
+  ...(['from', 'to'] as const).map((end): SelectionCommand => ({
+    appliesTo: (model) => single(model) && !!model.edge && model.endChoices.length > 1,
+    choices: (model) =>
+      model.endChoices.map(({ id, label }): CommandChoice =>
+        id === '[*]'
+          ? { label: 'sel.endStartStop', value: id }
+          : { text: displayName(label, id, model.endChoices), value: id }
+      ),
+    current: (model) => model.edge?.[end],
+    key: end === 'from' ? 'edgeFrom' : 'edgeTo',
+    kind: 'choice',
+    label: end === 'from' ? 'sel.cmd.edgeFrom' : 'sel.cmd.edgeTo',
+    run: async (model, value) => {
+      if (value !== undefined) await model.setEdgeEnd(end, value);
+    }
+  })),
   {
     appliesTo: (model) => model.selectedEdges.length > 0 && !!model.edges?.can.reverse,
     key: 'reverse',

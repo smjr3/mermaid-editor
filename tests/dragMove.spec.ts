@@ -1,5 +1,6 @@
 import { TID } from '$/constants';
 import type { Locator, Page } from '@playwright/test';
+import { resetView } from './helpers/canvas';
 import { expect, test } from './test';
 
 // Dragging a shape (dragMove.ts, SelectionLayer.svelte): dropped in another lane it moves
@@ -102,6 +103,17 @@ test.describe('Dragging a shape', () => {
       )
     );
     await editPage.checkTextInView('Gamma');
+    // The whole diagram in sight first (全体), as a user would: the pan the page opens with
+    // can leave a group under the code pane.
+    await resetView(page);
+    const view = await page.locator('#view').boundingBox();
+    if (!view) throw new Error('view missing');
+    await expect
+      .poll(
+        async () =>
+          ((await page.locator('#view [id$="-service-a"]').boundingBox())?.x ?? 0) >= view.x
+      )
+      .toBe(true);
     const two = await page.locator('#view rect[id$="-group-g2"]').boundingBox();
     if (!two) throw new Error('box missing');
     const alpha = page.locator('#view [id$="-service-a"]');

@@ -64,22 +64,22 @@ test.describe('Multi-select', () => {
     expect(Math.abs(endBox.x - outlineBox.x)).toBeLessThan(8);
 
     await node(page, 'Other').click({ modifiers: ['Control'] });
-    expect(await selected(page)).toEqual(['A', 'C', 'D']);
+    await expect.poll(() => selected(page)).toEqual(['A', 'C', 'D']);
     // Ctrl+click on a selected item takes it out; the primary becomes the last left.
     await node(page, 'Other').click({ modifiers: ['Control'] });
-    expect(await selected(page)).toEqual(['A', 'C']);
+    await expect.poll(() => selected(page)).toEqual(['A', 'C']);
     await expect(primary(page)).toHaveAttribute('data-selected', 'C');
     await node(page, 'End').click({ modifiers: ['Control'] });
-    expect(await selected(page)).toEqual(['A']);
+    await expect.poll(() => selected(page)).toEqual(['A']);
     await expect(primary(page)).toHaveAttribute('data-selected', 'A');
 
     // An arrow joins too.
     await page.locator('#view g.edgeLabel', { hasText: 'yes' }).click({ modifiers: ['Control'] });
-    expect(await selected(page)).toEqual(['A', 'edge-0']);
+    await expect.poll(() => selected(page)).toEqual(['A', 'edge-0']);
 
     // A plain click replaces the list.
     await node(page, 'Middle').click();
-    expect(await selected(page)).toEqual(['B']);
+    await expect.poll(() => selected(page)).toEqual(['B']);
 
     // Escape clears everything.
     await node(page, 'End').click({ modifiers: ['Control'] });

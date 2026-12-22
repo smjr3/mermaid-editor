@@ -1,6 +1,6 @@
 import { TID } from '$/constants';
 import type { Page } from '@playwright/test';
-import { nodeByText } from './helpers/canvas';
+import { nodeByText, resetView } from './helpers/canvas';
 import { openNewMenu } from './helpers/shell';
 import { expect, t, test } from './test';
 
@@ -120,6 +120,11 @@ test.describe('Editing on the diagram', () => {
     await editPage.checkTextInView('Pick');
     await ready(page, 'Pick');
     const lane = page.locator('#view g.cluster').filter({ hasText: 'Stock' }).first();
+    // The whole lane in sight first (全体), as a user would: the pan the page opens with
+    // can leave its edge under the code pane.
+    await resetView(page);
+    const view = await viewBox(page);
+    await expect.poll(async () => ((await lane.boundingBox())?.x ?? 0) >= view.x).toBe(true);
     const box = await lane.boundingBox();
     if (!box) throw new Error('no lane');
     // Below the lane's name, away from the shape inside it.

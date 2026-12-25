@@ -55,6 +55,7 @@ import {
   type EditObject
 } from './diagramModify';
 import { displayName } from './displayName';
+import { groupParent, moveGroup } from './groupMove';
 import { movesFor } from './moveAvailability.svelte';
 import { moveNode, type MoveDirection } from './reorder';
 import { flowShapeNames, type FlowShapeName } from './flowShapes';
@@ -83,6 +84,10 @@ export type CommandKey =
   | 'edgeTo'
   | 'reverse'
   | 'moveToLane'
+  | 'insertBetween'
+  | 'duplicate'
+  | 'copyLook'
+  | 'pasteLook'
   | 'moveLeft'
   | 'moveRight'
   | 'delete'
@@ -256,7 +261,8 @@ const lengthField = (model: Model, edge: EditEdge) =>
 
 /** Which lane or group an object is in ('' for none), for 「同じレーン」 and 移動先. */
 const laneOf = (model: Model, object: EditObject): string | undefined => {
-  if (object.group) return undefined;
+  // A box (a subgraph, an architecture group): the box it is directly in (groupMove.ts).
+  if (object.group) return model.kind ? groupParent(code(), model.kind, object.id) : undefined;
   if (model.kind === 'flowchart') return flowNodeDetails(code(), object.id).lane;
   if (model.kind === 'architecture') return serviceDetails(code(), object.id)?.group ?? '';
   return undefined;
@@ -711,10 +717,16 @@ export const selectionCommands: SelectionCommand[] = [
     choices: (model) => {
       const items = model.objects?.items ?? [];
       const none: MessageKey = model.kind === 'architecture' ? 'edit.noGroup' : 'edit.noLane';
+      // A selected box cannot go into itself or a box inside it.
+      const closed = new Set(
+        model.selectedObjects
+          .filter((object) => object.group)
+          .flatMap((object) => [object.id, ...(object.members ?? [])])
+      );
       return [
         { label: none, value: '' },
         ...items
-          .filter((item) => item.group)
+          .filter((item) => item.group && !closed.has(item.id))
           .map((group): CommandChoice => ({
             text: displayName(group.label, group.id, items),
             value: group.id
@@ -732,11 +744,13 @@ export const selectionCommands: SelectionCommand[] = [
       const service = model.kind === 'architecture';
       await model.applyToAll(
         (text, { object }) =>
-          object && !object.group
-            ? service
-              ? moveService(text, object.id, value)
-              : moveNodeToLane(text, object.id, value)
-            : undefined,
+          !object || !model.kind
+            ? undefined
+            : object.group
+              ? moveGroup(text, model.kind, object.id, value)
+              : service
+                ? moveService(text, object.id, value)
+                : moveNodeToLane(text, object.id, value),
         undefined,
         objectTargets(model)
       );
@@ -760,6 +774,38 @@ export const selectionCommands: SelectionCommand[] = [
     kind: 'action',
     label: 'sel.cmd.moveRight',
     run: (model) => move(model, 'right')
+  },
+  // An arrow of a flowchart: a new shape in its middle.
+  {
+    appliesTo: (model) => model.kind === 'flowchart' && single(model) && !!model.edge,
+    key: 'insertBetween',
+    kind: 'action',
+    label: 'sel.cmd.insertBetween',
+    run: (model) => model.insertBetween()
+  },
+  // Copies of the selected shapes (nodeClipboard.ts); Ctrl+C / V / X are keys only.
+  {
+    appliesTo: (model) => model.canCopy,
+    key: 'duplicate',
+    kind: 'action',
+    label: 'sel.cmd.duplicate',
+    run: (model) => model.duplicate(),
+    shortcut: 'Ctrl+D'
+  },
+  {
+    appliesTo: (model) =>
+      model.kind === 'flowchart' && single(model) && !!model.object && !model.object.group,
+    key: 'copyLook',
+    kind: 'action',
+    label: 'sel.cmd.copyLook',
+    run: (model) => model.copyLook()
+  },
+  {
+    appliesTo: (model) => model.kind === 'flowchart' && !!model.look && model.canCopy,
+    key: 'pasteLook',
+    kind: 'action',
+    label: 'sel.cmd.pasteLook',
+    run: (model) => model.pasteLook()
   },
   {
     appliesTo: (model) =>

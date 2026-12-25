@@ -24,6 +24,7 @@
   import { notify } from '$/util/notify';
   import { anchorDownload } from '$/util/saveFile';
   import { allData, dataFileText, pickAndRestore } from '$/util/userData';
+  import { pickAndOpen } from '$/util/openFile';
   import dayjs from 'dayjs';
   import { env } from '$/util/env';
   import { mode, setMode } from 'mode-watcher';
@@ -173,6 +174,17 @@
             {item.label}
           </button>
         {/each}
+        <button
+          type="button"
+          class="rounded-sm px-3 py-2 text-left text-sm hover:bg-muted"
+          title={t('file.openHint')}
+          data-testid={TID.wsOpenFile}
+          onclick={() => {
+            newMenuOpen = false;
+            pickAndOpen(notify);
+          }}>
+          {t('file.open')}
+        </button>
         <div class="my-1 border-t border-border" role="separator"></div>
         <button
           type="button"

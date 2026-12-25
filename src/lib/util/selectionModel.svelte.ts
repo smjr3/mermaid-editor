@@ -44,6 +44,18 @@ import {
   type Member
 } from './diagramDetails';
 import type { NodeShape } from './diagramEdit';
+import { insertOnEdge } from './edgeInsert';
+import { groupParent, moveGroup } from './groupMove';
+import {
+  copyLook,
+  copyNodes,
+  pasteLook,
+  pasteNodes,
+  readClip,
+  writeClip,
+  type Clip,
+  type Look
+} from './nodeClipboard';
 import {
   checkEdit,
   deleteEdge,
@@ -152,6 +164,14 @@ class SelectionModel {
   warning = $state('');
   private warningTimer: ReturnType<typeof setTimeout> | undefined;
   /**
+   * What the last edit did, shown over the diagram for a few seconds with 元に戻す
+   * (SelectionLayer.svelte): the panel's `message` is small and may be out of sight.
+   */
+  done = $state('');
+  private doneTimer: ReturnType<typeof setTimeout> | undefined;
+  /** A shape's look kept by 書式をコピー (nodeClipboard.ts), for 書式を貼り付け. */
+  look = $state<Look | undefined>();
+  /**
    * The inline rename's text and what it renames, kept here rather than in the
    * toolbar so that clicking elsewhere (another node, the canvas, the tools) can
    * still apply it to the object it was typed for.
@@ -203,7 +223,19 @@ class SelectionModel {
   );
   /** Where the object can move: the lanes, subgraphs or groups other than itself. */
   groups = $derived(
-    (this.objects?.items ?? []).filter((item) => item.group && item.id !== this.object?.id)
+    (this.objects?.items ?? []).filter(
+      (item) =>
+        item.group &&
+        item.id !== this.object?.id &&
+        // A box cannot go into a box inside it.
+        !(this.object?.group && this.object.members?.includes(item.id))
+    )
+  );
+  /** A box (a subgraph, an architecture group): the box it is directly in, when it can move. */
+  groupParent = $derived(
+    this.kind && this.object?.group
+      ? groupParent(inputState.code, this.kind, this.object.id)
+      : undefined
   );
   canAddAfter = $derived(canAddAfter(this.kind, this.object));
   canConnect = $derived(canConnect(this.kind, this.object));
@@ -321,6 +353,7 @@ class SelectionModel {
   /** A refusal: in the panel, and over the diagram for a few seconds. */
   warn(key: MessageKey, params?: Record<string, string>) {
     this.say(key, params);
+    this.done = '';
     this.warning = this.message;
     clearTimeout(this.warningTimer);
     this.warningTimer = setTimeout(() => (this.warning = ''), 4000);
@@ -344,8 +377,20 @@ class SelectionModel {
     updateCode(next, { updateDiagram: true });
     this.message = done;
     this.warning = '';
+    this.flash(done);
     return true;
   }
+
+  /** Shows what was done over the diagram for a few seconds. */
+  flash(text: string) {
+    this.done = text;
+    clearTimeout(this.doneTimer);
+    this.doneTimer = setTimeout(() => (this.done = ''), 4000);
+  }
+  dismissDone = () => {
+    clearTimeout(this.doneTimer);
+    this.done = '';
+  };
 
   /** A colour or text style: written straight in, as the Colours card does. */
   private style(next: string) {
@@ -615,9 +660,12 @@ class SelectionModel {
   moveTo = async (group: string) => {
     const { object } = this;
     if (!object) return;
-    const next = this.service
-      ? moveService(inputState.code, object.id, group)
-      : moveNodeToLane(inputState.code, object.id, group);
+    const next =
+      object.group && this.kind
+        ? moveGroup(inputState.code, this.kind, object.id, group)
+        : this.service
+          ? moveService(inputState.code, object.id, group)
+          : moveNodeToLane(inputState.code, object.id, group);
     await this.apply(next, t('edit.moved', { name: this.label }));
   };
   setFields = async (values: DetailValues) => {
@@ -871,6 +919,89 @@ class SelectionModel {
       t('sel.connected', { from: name(from), to: name(to) })
     );
     if (done) select({ id: to, type: 'node' });
+  };
+
+  // ---- Copy, paste, duplicate, the look (nodeClipboard.ts) ----
+
+  /** The selected shapes of a flowchart or swimlane as a clip; says why when there is none. */
+  private clipOfSelection(): Clip | undefined {
+    const ids = this.selectedObjects.filter(({ group }) => !group).map(({ id }) => id);
+    const clip =
+      this.kind === 'flowchart' && ids.length > 0 ? copyNodes(inputState.code, ids) : undefined;
+    if (!clip) this.warn('clip.unsupported');
+    return clip;
+  }
+  private async pasteClip(clip: Clip, done: MessageKey): Promise<boolean> {
+    if (this.kind !== 'flowchart') {
+      this.warn('clip.unsupported');
+      return false;
+    }
+    // Into the lane or box that is selected, when one is.
+    const lane = !this.multiple && this.object?.group ? this.object.id : undefined;
+    const result = pasteNodes(inputState.code, clip, lane);
+    if (!result) return false;
+    if (!(await this.apply(result.code, t(done, { count: String(result.ids.length) })))) {
+      return false;
+    }
+    await this.sync(result.code);
+    selectMany(result.ids.map((id): Selected => ({ id, type: 'node' })));
+    requestReveal();
+    return true;
+  }
+  /** Ctrl/⌘+C: true when something was copied. */
+  copy = (): boolean => {
+    const clip = this.clipOfSelection();
+    if (!clip) return false;
+    writeClip(clip);
+    this.message = t('clip.copied', { count: String(clip.nodes.length) });
+    this.flash(this.message);
+    return true;
+  };
+  /** Ctrl/⌘+V. */
+  paste = async () => {
+    const clip = readClip();
+    if (!clip) {
+      this.warn('clip.empty');
+      return;
+    }
+    await this.pasteClip(clip, 'clip.pasted');
+  };
+  /** Ctrl/⌘+D: a copy beside the original, the clipboard left as it is. */
+  duplicate = async () => {
+    const clip = this.clipOfSelection();
+    if (clip) await this.pasteClip(clip, 'clip.duplicated');
+  };
+  /** Ctrl/⌘+X. */
+  cut = async () => {
+    if (this.copy()) await this.removeAll();
+  };
+  get canCopy(): boolean {
+    return this.kind === 'flowchart' && this.selectedObjects.some(({ group }) => !group);
+  }
+  copyLook = () => {
+    const { object } = this;
+    if (this.kind !== 'flowchart' || !object || object.group) return;
+    this.look = copyLook(inputState.code, object.id);
+    if (this.look) {
+      this.message = t('clip.lookCopied', { name: this.label });
+      this.flash(this.message);
+    }
+  };
+  pasteLook = async () => {
+    const { look } = this;
+    if (!look) return;
+    await this.applyToAll(
+      (code, { object }) =>
+        object && !object.group ? pasteLook(code, object.id, look) : undefined,
+      t('clip.lookPasted')
+    );
+  };
+
+  /** An arrow of a flowchart: a new shape in its middle (A → new → B), its name open. */
+  insertBetween = async () => {
+    const { edge, kind } = this;
+    if (kind !== 'flowchart' || !edge) return;
+    await this.added(insertOnEdge(inputState.code, edge, t('sel.newNode')));
   };
 
   /** Moves the selection along the arrows. */

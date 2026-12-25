@@ -38,8 +38,23 @@ export const freshId = (code: string, prefix: string) => {
   return `${prefix}${n}`;
 };
 
+/**
+ * The indentation the diagram's own statements use (that of the first one under the
+ * header), so what the editor adds lines up with what is there; two spaces when the
+ * header is all there is.
+ */
+export const bodyIndent = (lines: string[]): string => {
+  let start = 0;
+  if (lines[0]?.trim() === '---') {
+    const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---');
+    start = end === -1 ? lines.length : end + 1;
+  }
+  const content = lines.slice(start).filter((line) => line.trim() && !line.trim().startsWith('%%'));
+  return content.length > 1 ? (/^[ \t]*/.exec(content[1])?.[0] ?? '') : '  ';
+};
+
 /** Where new top-level statements go: after the last one that is not a style statement. */
-const insertionIndex = (lines: string[]) => {
+export const insertionIndex = (lines: string[]) => {
   let index = lines.length;
   while (index > 1 && (!lines[index - 1].trim() || styleStatement.test(lines[index - 1]))) index--;
   return index;
@@ -48,7 +63,13 @@ const insertionIndex = (lines: string[]) => {
 export const addLane = (code: string, label: string): { code: string; id: string } => {
   const { eol, lines } = splitLines(code);
   const id = freshId(code, 'Lane');
-  lines.splice(insertionIndex(lines), 0, `  subgraph ${id} [${quoted(label)}]`, '  end');
+  const indent = bodyIndent(lines);
+  lines.splice(
+    insertionIndex(lines),
+    0,
+    `${indent}subgraph ${id} [${quoted(label)}]`,
+    `${indent}end`
+  );
   return { code: lines.join(eol), id };
 };
 
@@ -93,14 +114,16 @@ export const addNode = (
   const id = freshId(code, 'n');
   const [open, close] = brackets[shape];
   const node = `${id}${open}${quoted(label)}${close}`;
-  // The arrow first: inserting it moves nothing above it.
-  if (from) lines.splice(insertionIndex(lines), 0, `  ${from} --> ${id}`);
+  const body = bodyIndent(lines);
   const end = lane ? laneEnd(lines, lane) : -1;
   if (end === -1) {
-    lines.splice(from ? insertionIndex(lines) - 1 : insertionIndex(lines), 0, `  ${node}`);
+    // Outside every lane: one statement, as a person would write it (`A --> n1["…"]`).
+    lines.splice(insertionIndex(lines), 0, `${body}${from ? `${from} --> ` : ''}${node}`);
   } else {
+    // The arrow first: inserting it moves nothing above it.
+    if (from) lines.splice(insertionIndex(lines), 0, `${body}${from} --> ${id}`);
     const indent = /^(\s*)/.exec(lines[end])?.[1] ?? '  ';
-    lines.splice(end, 0, `${indent}  ${node}`);
+    lines.splice(end, 0, `${indent}${body || '  '}${node}`);
   }
   return { code: lines.join(eol), id };
 };
@@ -121,7 +144,7 @@ export const addEdge = (
       ? `-->|"${escaped}"|`
       : `-->|${escaped}|`
     : '-->';
-  lines.splice(insertionIndex(lines), 0, `  ${from} ${arrow} ${to}`);
+  lines.splice(insertionIndex(lines), 0, `${bodyIndent(lines)}${from} ${arrow} ${to}`);
   return lines.join(eol);
 };
 

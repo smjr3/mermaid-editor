@@ -127,6 +127,8 @@ test.describe('Selection', () => {
       `${TID.contextMenuSub}-shape`,
       `${TID.contextMenuSub}-textSize`,
       `${TID.contextMenuItem}-bold`,
+      `${TID.contextMenuItem}-duplicate`,
+      `${TID.contextMenuItem}-copyLook`,
       `${TID.contextMenuSub}-selectSame`,
       `${TID.contextMenuItem}-delete`
     ]);
@@ -139,6 +141,8 @@ test.describe('Selection', () => {
       `${t('sel.shape')} ▸`,
       `${t('sel.size')} ▸`,
       t('sel.bold'),
+      `${t('sel.cmd.duplicate')} Ctrl+D`,
+      t('sel.cmd.copyLook'),
       `${t('sel.cmd.selectSame')} ▸`,
       `${t('sel.delete')} Del`
     ]);
@@ -201,6 +205,7 @@ test.describe('Selection', () => {
       `${t('sel.cmd.edgeFrom')} ▸`,
       `${t('sel.cmd.edgeTo')} ▸`,
       t('insp.edgeReverse'),
+      t('sel.cmd.insertBetween'),
       `${t('sel.cmd.selectSame')} ▸`,
       `${t('sel.delete')} Del`
     ]);

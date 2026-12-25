@@ -78,8 +78,16 @@ describe('addNode', () => {
 
   it('adds a node outside any lane, and an arrow from another node', async () => {
     const { code } = addNode(lanes, { from: 'C', label: 'Ship' });
-    expect(code).toBe(lanes.replace('  A --> C\n', '  A --> C\n  n1["Ship"]\n  C --> n1\n'));
+    expect(code).toBe(lanes.replace('  A --> C\n', '  A --> C\n  C --> n1["Ship"]\n'));
     await expect(typeOf(code)).resolves.toBe('swimlane');
+  });
+
+  it('follows the indentation the diagram already uses', () => {
+    const code = 'flowchart TD\n    A[a] --> B[b]\n    subgraph L\n        C\n    end';
+    expect(addNode(code, { from: 'A', label: 'x' }).code).toContain('\n    A --> n1["x"]');
+    expect(addNode(code, { label: 'x', lane: 'L' }).code).toContain('\n        n1["x"]\n    end');
+    expect(addEdge(code, { from: 'A', to: 'C' })).toContain('\n    A --> C');
+    expect(addNode('flowchart TD', { label: 'x' }).code).toBe('flowchart TD\n  n1["x"]');
   });
 
   it('keeps the numbers of existing arrows, so linkStyle statements still match', async () => {

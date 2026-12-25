@@ -3,7 +3,7 @@
 An index and a handover note. Read this first; each section points at the document that
 carries the detail and the reasoning.
 
-Accurate as of **2026-10-21**, including the 0.2.0 to 0.2.6 work (the upstream merge of `a70ed76`,
+Accurate as of **2026-12-25**, including the 0.2.0 to 0.2.6 work (the upstream merge of `a70ed76`,
 mermaid 12.1.0, and the editor, layout and icon features below), the redesign of `/edit` into
 three columns with an inspector ("Editor layout: the inspector" below) and the multi-selection,
 selection bar, context menu and command registry of 2026-10-21 ("Multi-selection, the selection
@@ -22,7 +22,7 @@ The standing constraints, which shape almost every decision recorded here:
 - **Keep the upstream delta small.** Prefer a feature flag or a wrapper over deleting or
   rewriting upstream code, so a future upstream merge takes their side and re-applies ours.
 - **Keep the boundary explicit.** `docs-dev/UPSTREAM.md` holds a regenerated inventory of
-  every locally changed path — currently **398**.
+  every locally changed path — currently **411**.
 - Public on GitHub and published to npmjs.org by `.github/workflows/publish.yml`
   (`PACKAGING.md`); it builds into a static site that any static host can serve, with a GitLab Pages example in `docs-dev/GITLAB-PAGES.md`.
 - Deployed to GitHub Pages at <https://smjr3.github.io/mermaid-editor/> on every push to `master` by
@@ -1094,6 +1094,22 @@ timelines. Reading either adds to what is there and never replaces it (a same-pr
 excepted); each section is checked as strictly as its own import (themes through
 `findUnsafeConfigPaths`, icons through `sanitizeIconSet`, history through `restoreEntries`).
 `tests/myData.spec.ts`.
+
+**Direct manipulation (2026-12-25, a usability review of twelve points).** All in `SelectionLayer.svelte` unless a file is named; `tests/directManipulation.spec.ts`.
+
+- **Boxes move.** A flowchart's subgraph and an architecture group can go into another box or out of every one (`groupMove.ts`): the `subgraph … end` block moves as a whole, re-indented, `linkStyle` renumbered; an architecture group's `in <parent>` is rewritten. By dragging the box (never into itself or a box inside it), by 移動先 in the lane's inspector section, and through the registry's `moveToLane`. A swimlane's lanes are never nested, so they do not move.
+- **Copy, paste, duplicate** for the shapes of flowcharts and swimlanes (`nodeClipboard.ts`): Ctrl/⌘+C, V, X, D (`clipCommand` in `selectionKeys.ts`). A clip holds how each shape is written, its `style` statement, its lane and the arrows between the copied shapes; it is kept in `localStorage` (`mermaid-editor-clip`), so it pastes into another diagram or tab, and goes to the system clipboard as mermaid text. Pasting adds fresh `n<N>` ids and moves nothing that exists. 書式をコピー / 書式を貼り付け carry a shape's brackets and `style` onto others. Copy and cut are left to the browser while text is highlighted on the page.
+- **Arrows by dragging.** Pointing at a shape an arrow can start from shows two handles on its edge; a drag from one to another shape draws the arrow (a dashed guide follows the pointer and the target is marked), a click on one starts 「ここから矢印」. The same guide and mark show while 「ここから矢印」 waits for its target. What the pointer is over gets a faint outline, and the cursor says whether it can be dragged.
+- **A shape in the middle of an arrow** (`edgeInsert.ts`, the registry's `insertBetween`): `A -->|x| B` becomes `A -->|x| n1["…"]` and `n1 --> B`; the first arrow keeps its number.
+- **The picture and the code point at each other** (`codeLink.ts`, `codeLink.svelte.ts`, hooked into `DesktopEditor.svelte` by one call): the selection's lines are marked in Monaco and scrolled into view; a mouse click in the code outlines what is written there in the picture (`codePoint`; not selected, so the panel stays as it is and an icon can still be inserted at the cursor; typing and the arrow keys never point). Compared with LF line ends — Monaco's model is CRLF on Windows.
+- **What was done is said over the picture** for four seconds with 元に戻す (`selectionModel`'s `done`), besides the panel's message.
+- **Code the editor adds follows the diagram's indentation** (`bodyIndent` in `diagramEdit.ts`), and a shape added after another outside every lane is one statement (`A --> n1["…"]`).
+- **The code pane starts wider on a wide window** (21% of it, 270px to 400px; `editorLayout.svelte.ts`). Wrapping stays off (it breaks inserting an icon at the cursor).
+- **The error notice says more** (`codeError.ts`): a full-width character or space where syntax is read, a bracket left open (found up to five lines above where mermaid reports it), or the text the mistake is at. The notice still pushes the diagram down rather than covering it (QA 2026-10-13).
+- **Zoom keys and trackpads.** Ctrl/⌘+0 fits, + and − zoom (`zoomCommand`). A trackpad's two-finger scroll moves the picture and a pinch zooms (`isTrackpadScroll` in `panMode.svelte.ts`: pixels with `wheelDeltaY === -3 × deltaY`); a mouse wheel zooms as before. Told apart by that heuristic only — not tried on a real trackpad in the development environment.
+- **Opening a file** (`openFile.ts`, `FileDrop.svelte`): 新規 ▾ › ファイルを開く…, or a `.mmd`, text or Markdown file (its first ```mermaid block) dropped on the editor, replaces the diagram as one undoable step. Other files are refused, and a dropped file no longer makes the browser leave the page.
+
+Not done: the app's own name (it still reads as upstream's; the name is the owner's to choose).
 
 ## What is open
 

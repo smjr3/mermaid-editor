@@ -61,3 +61,26 @@ export const panCursor = (state: {
   if (state.dragging) return 'grabbing';
   return state.space || state.mode ? 'grab' : '';
 };
+
+/** What of a wheel event tells a trackpad's two-finger scroll from a mouse wheel. */
+export interface WheelLike {
+  ctrlKey?: boolean;
+  deltaMode: number;
+  deltaY: number;
+  /** Chrome's and Safari's legacy value: ±120 a notch for a wheel, −3 × deltaY for a trackpad. */
+  wheelDeltaY?: number;
+}
+
+/**
+ * Whether a wheel event is a trackpad's two-finger scroll, which moves the picture
+ * (a mouse wheel, and a pinch — which arrives with `ctrlKey` — zoom it). A wheel reports
+ * lines, or pixels with a `wheelDeltaY` in notches of 120; a trackpad reports pixels with
+ * `wheelDeltaY` exactly −3 × `deltaY`. Without that value (Firefox) pixels mean a trackpad.
+ */
+export const isTrackpadScroll = (event: WheelLike): boolean => {
+  if (event.ctrlKey || event.deltaMode !== 0) return false;
+  if (event.wheelDeltaY === undefined || event.wheelDeltaY === 0) {
+    return event.wheelDeltaY === undefined;
+  }
+  return event.wheelDeltaY === -3 * event.deltaY;
+};

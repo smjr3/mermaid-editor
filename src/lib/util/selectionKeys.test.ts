@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { historyCommand, isTypingTarget, keyCommand, selectAllCommand } from './selectionKeys';
+import {
+  clipCommand,
+  historyCommand,
+  isTypingTarget,
+  keyCommand,
+  selectAllCommand,
+  zoomCommand
+} from './selectionKeys';
 
 const node = { id: 'A', type: 'node' } as const;
 const edge = { index: 0, type: 'edge' } as const;
@@ -103,5 +110,35 @@ describe('selectAllCommand', () => {
     expect(selectAllCommand({ altKey: true, ctrlKey: true, key: 'a' }, false)).toBe(false);
     expect(selectAllCommand({ ctrlKey: true, isComposing: true, key: 'a' }, false)).toBe(false);
     expect(selectAllCommand({ ctrlKey: true, key: 'z' }, false)).toBe(false);
+  });
+});
+
+describe('clipCommand', () => {
+  it('is Ctrl/⌘+C, X, V and D outside the fields', () => {
+    expect(clipCommand({ ctrlKey: true, key: 'c' }, false)).toBe('copy');
+    expect(clipCommand({ key: 'X', metaKey: true }, false)).toBe('cut');
+    expect(clipCommand({ ctrlKey: true, key: 'v' }, false)).toBe('paste');
+    expect(clipCommand({ ctrlKey: true, key: 'd' }, false)).toBe('duplicate');
+    expect(clipCommand({ ctrlKey: true, key: 'c' }, true)).toBeUndefined();
+    expect(clipCommand({ key: 'c' }, false)).toBeUndefined();
+    expect(clipCommand({ ctrlKey: true, key: 'c', shiftKey: true }, false)).toBeUndefined();
+    expect(clipCommand({ ctrlKey: true, isComposing: true, key: 'v' }, false)).toBeUndefined();
+  });
+  it('leaves copy and cut to the browser while text is highlighted on the page', () => {
+    expect(clipCommand({ ctrlKey: true, key: 'c' }, false, true)).toBeUndefined();
+    expect(clipCommand({ ctrlKey: true, key: 'x' }, false, true)).toBeUndefined();
+    expect(clipCommand({ ctrlKey: true, key: 'v' }, false, true)).toBe('paste');
+  });
+});
+
+describe('zoomCommand', () => {
+  it('is Ctrl/⌘+0, + and − outside the fields', () => {
+    expect(zoomCommand({ ctrlKey: true, key: '0' }, false)).toBe('fit');
+    expect(zoomCommand({ ctrlKey: true, key: '+' }, false)).toBe('in');
+    expect(zoomCommand({ key: '=', metaKey: true }, false)).toBe('in');
+    expect(zoomCommand({ ctrlKey: true, key: '-' }, false)).toBe('out');
+    expect(zoomCommand({ ctrlKey: true, key: '0' }, true)).toBeUndefined();
+    expect(zoomCommand({ key: '0' }, false)).toBeUndefined();
+    expect(zoomCommand({ altKey: true, ctrlKey: true, key: '0' }, false)).toBeUndefined();
   });
 });

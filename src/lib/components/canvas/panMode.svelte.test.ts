@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { dragGesture, panCursor, panMode, stopPanMode, togglePanMode } from './panMode.svelte';
+import {
+  dragGesture,
+  isTrackpadScroll,
+  panCursor,
+  panMode,
+  stopPanMode,
+  togglePanMode
+} from './panMode.svelte';
 
 describe('dragGesture', () => {
   const plain = { mode: false, onObject: false, space: false };
@@ -52,5 +59,25 @@ describe('panMode', () => {
     togglePanMode();
     stopPanMode();
     expect(panMode.on).toBe(false);
+  });
+});
+
+describe('isTrackpadScroll', () => {
+  it('tells a two-finger scroll from a wheel and a pinch', () => {
+    // A trackpad: pixels, and the legacy value exactly −3 × deltaY.
+    expect(isTrackpadScroll({ deltaMode: 0, deltaY: 4, wheelDeltaY: -12 })).toBe(true);
+    expect(isTrackpadScroll({ deltaMode: 0, deltaY: -37, wheelDeltaY: 111 })).toBe(true);
+    // A mouse wheel: notches of 120, or lines.
+    expect(isTrackpadScroll({ deltaMode: 0, deltaY: 100, wheelDeltaY: -120 })).toBe(false);
+    expect(isTrackpadScroll({ deltaMode: 0, deltaY: 133.33, wheelDeltaY: -160 })).toBe(false);
+    expect(isTrackpadScroll({ deltaMode: 1, deltaY: 3 })).toBe(false);
+    // A pinch arrives with Ctrl: it zooms.
+    expect(isTrackpadScroll({ ctrlKey: true, deltaMode: 0, deltaY: 4, wheelDeltaY: -12 })).toBe(
+      false
+    );
+    // Sideways only: nothing vertical to tell by, so it is left to zoom's handler.
+    expect(isTrackpadScroll({ deltaMode: 0, deltaY: 0, wheelDeltaY: 0 })).toBe(false);
+    // No legacy value (Firefox): pixels are a trackpad.
+    expect(isTrackpadScroll({ deltaMode: 0, deltaY: 4 })).toBe(true);
   });
 });

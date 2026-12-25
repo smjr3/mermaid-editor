@@ -69,10 +69,11 @@ const revertTarget = (): string | undefined =>
   renderFailed ? (lastDrawnCode ?? lastValid.code) : lastValid.code;
 
 /** The description as one sentence in the current language. */
-export const describe = ({ key, line, name }: CodeErrorDescription): string =>
+export const describe = ({ key, line, name, near }: CodeErrorDescription): string =>
   t(key, {
     ...(line === undefined ? {} : { line: String(line) }),
-    ...(name === undefined ? {} : { name })
+    ...(name === undefined ? {} : { name }),
+    ...(near === undefined ? {} : { near })
   });
 
 /**

@@ -897,8 +897,10 @@ three in step.
 asked for an architecture diagram invents icon names, because it cannot see the packs. The Icons
 card has two helpers for that. "Copy a briefing for an AI" puts on the clipboard the syntax (an
 example and the rules an AI gets wrong: ASCII ids, no id starting with R/L/T/B, edge sides, no
-Font Awesome), the packs this site offers, a curated list of about eighty icons for the usual parts
-of a system (`curatedIcons`, each checked against the packs by the unit test) and the icons the
+Font Awesome), the packs this site offers, a short list of twenty basic icons, one per meaning
+(`curatedIcons`, each checked against the packs by the unit test; cut from about eighty
+because the list buried the rules and carried a retired logo — logos now reach the AI only
+through the collection) and the icons the
 user collected in the picker (a "collect" checkbox makes a click add to that list instead of
 inserting; `aiCollection.svelte.ts`, kept per browser). "Unknown icons in the code" lists the
 `prefix:name` references no pack provides (`checkIcons`: architecture `service/group/junction`

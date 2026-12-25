@@ -12,8 +12,13 @@ describe('curatedIcons', () => {
     }
   });
 
-  it('covers the usual parts of a system, described in English only', () => {
-    expect(curatedIcons.length).toBeGreaterThan(40);
+  it('stays a short list of basics, one per meaning, described in English only', () => {
+    const packed = curatedIcons.filter(({ id }) => id.includes(':'));
+    expect(packed.length).toBeGreaterThanOrEqual(15);
+    expect(packed.length).toBeLessThanOrEqual(20);
+    // One generic set only: logos and specific icons come from the user's collection.
+    expect(packed.every(({ id }) => id.startsWith('tabler:'))).toBe(true);
+    expect(new Set(curatedIcons.map(({ en }) => en)).size).toBe(curatedIcons.length);
     for (const icon of curatedIcons) {
       expect(icon.en, icon.id).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
       expect(icon.en, icon.id).not.toBe('');
@@ -32,8 +37,10 @@ describe('buildAiPrompt', () => {
     expect(text).not.toContain('service web(');
     expect(text).toContain('tabler, logos');
     expect(text).toContain('tabler:server');
-    expect(text).toContain('- tabler:server-2 — server rack');
-    expect(text).not.toContain('サーバーラック');
+    expect(text).toContain('- tabler:firewall-check — firewall');
+    expect(text).not.toContain('ファイアウォール');
+    // Logos are never listed on their own, even when the logo sets are bundled.
+    expect(text).not.toContain('logos:');
     // Standard (prefix-less) icons exist in architecture diagrams only.
     expect(text).not.toContain('- server —');
     expect(text).not.toContain('{collected}');

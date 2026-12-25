@@ -35,6 +35,7 @@
   import { chartFields, setChartFields } from '$/util/chartEdit';
   import { flowNodeDetails, serviceDetails } from '$/util/diagramModify';
   import { reorderBy, reorderSteps } from '$/util/dragMove';
+  import { groupParent } from '$/util/groupMove';
   import { siblings } from '$/util/reorder';
   import { canConnect } from '$/util/selectionActions';
   import { allSelectable, commandByKey } from '$/util/selectionCommands';
@@ -331,7 +332,12 @@
       return fields?.some(({ key }) => key === 'x') ? object.id : undefined;
     }
     if (model.kind !== 'flowchart' && model.kind !== 'architecture') return undefined;
-    return object.group ? undefined : object.id;
+    // A box moves too, into another box or out of every one (groupMove.ts): not a
+    // swimlane's lane, nor a box written without an id.
+    if (object.group && groupParent(inputState.code, model.kind, object.id) === undefined) {
+      return undefined;
+    }
+    return object.id;
   };
 
   /** The coordinates (0–1, two decimals) of a point (client coordinates) in a quadrant chart. */
@@ -350,16 +356,25 @@
   };
 
   /** The lane or group a shape is in ('' none). */
-  const laneOfShape = (id: string): string =>
-    (model.kind === 'architecture'
-      ? serviceDetails(inputState.code, id)?.group
-      : flowNodeDetails(inputState.code, id).lane) ?? '';
+  const laneOfShape = (id: string): string => {
+    const object = model.objects?.items.find((item) => item.id === id);
+    if (object?.group && model.kind) return groupParent(inputState.code, model.kind, id) ?? '';
+    return (
+      (model.kind === 'architecture'
+        ? serviceDetails(inputState.code, id)?.group
+        : flowNodeDetails(inputState.code, id).lane) ?? ''
+    );
+  };
 
   /**
    * The smallest lane or group drawn around a point (client coordinates), with its box;
    * '' outside every one; undefined off the diagram.
    */
-  const laneAt = (x: number, y: number): { id: string; rect?: DOMRect } | undefined => {
+  const laneAt = (
+    x: number,
+    y: number,
+    except?: Set<string>
+  ): { id: string; rect?: DOMRect } | undefined => {
     const svg = svgOf();
     const ctx = svg && context(svg);
     if (!svg || !ctx) return undefined;
@@ -369,7 +384,7 @@
     const rects = around.map((group) => group.getBoundingClientRect());
     for (const index of containing(rects, x, y)) {
       const picked = pickTarget([describe(around[index])], ctx);
-      if (picked?.type !== 'node') continue;
+      if (picked?.type !== 'node' || except?.has(picked.id)) continue;
       if (model.objects?.items.some(({ group, id }) => group && id === picked.id)) {
         return { id: picked.id, rect: rects[index] };
       }
@@ -556,6 +571,8 @@
             id: string;
             box?: DOMRect;
             lane: string;
+            /** A dragged box: itself and what is inside it, which it cannot be dropped into. */
+            closed?: Set<string>;
             row?: string[];
             plan?: DropPlan;
           };
@@ -572,7 +589,8 @@
       }
       const hostRect = element.getBoundingClientRect();
       const lanes = model.objects?.items.some(({ group }) => group);
-      const over = laneAt(x, y);
+      // A dragged box is not dropped into itself or a box inside it: what is around those counts.
+      const over = laneAt(x, y, shape.closed);
       if (lanes && over && over.id !== shape.lane && commandByKey('moveToLane').appliesTo(model)) {
         const rect = over.rect;
         return {
@@ -754,9 +772,11 @@
           id: shapeId,
           lane: laneOfShape(shapeId)
         };
+        const dragged = model.objects?.items.find(({ id }) => id === shapeId);
+        if (dragged?.group) shape.closed = new Set([shapeId, ...(dragged.members ?? [])]);
         drag.shape = shape;
         // The row it can be reordered in (flowcharts only; reorder.ts), ready by the drop.
-        if (model.kind === 'flowchart') {
+        if (model.kind === 'flowchart' && !dragged?.group) {
           void siblings(inputState.code, 'flowchart', shapeId).then((row) => {
             shape.row = row;
           });

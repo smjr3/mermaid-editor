@@ -7,6 +7,7 @@
   import { Button } from '$/components/ui/button';
   import { TID } from '$/constants';
   import { t } from '$/i18n';
+  import { displayName } from '$/util/displayName';
   import { selectionModel as model } from '$/util/selectionModel.svelte';
 
   // Local: the inspector for a selected lane, group, subgraph, composite state,
@@ -14,6 +15,7 @@
   // holds with ＋追加 (a new one inside it, renamed at once), its id, and deleting it
   // with or without what is inside (selectionModel.svelte.ts).
   const object = $derived(model.object);
+  const items = $derived(model.objects?.items ?? []);
   let idText = $derived(object?.id ?? '');
   const applyId = () => {
     if (idText.trim() && idText.trim() !== object?.id) void model.renameId(idText);
@@ -56,6 +58,23 @@
           onclick={() => void model.addAfter()}>{t('insp.laneAdd')}</Button>
       {/if}
     </FieldRow>
+    <!-- A box inside a box: the same 移動先 as a shape has (groupMove.ts). -->
+    {#if model.groupParent !== undefined && model.groups.length > 0}
+      <FieldRow label={t('sel.moveTo')}>
+        <select
+          class="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-1 text-xs text-foreground"
+          value={model.groupParent}
+          aria-label={t('sel.moveTo')}
+          data-testid={TID.inspLane}
+          onchange={(event) => void model.moveTo(event.currentTarget.value)}>
+          <option value=""
+            >{t(model.kind === 'architecture' ? 'edit.noGroup' : 'edit.noLane')}</option>
+          {#each model.groups as group (group.id)}
+            <option value={group.id}>{displayName(group.label, group.id, items)}</option>
+          {/each}
+        </select>
+      </FieldRow>
+    {/if}
     {#if model.canRenameId}
       <FieldRow label={t('insp.id')}>
         <input

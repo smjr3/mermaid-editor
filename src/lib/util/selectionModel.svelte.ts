@@ -44,6 +44,7 @@ import {
   type Member
 } from './diagramDetails';
 import type { NodeShape } from './diagramEdit';
+import { groupParent, moveGroup } from './groupMove';
 import {
   checkEdit,
   deleteEdge,
@@ -203,7 +204,19 @@ class SelectionModel {
   );
   /** Where the object can move: the lanes, subgraphs or groups other than itself. */
   groups = $derived(
-    (this.objects?.items ?? []).filter((item) => item.group && item.id !== this.object?.id)
+    (this.objects?.items ?? []).filter(
+      (item) =>
+        item.group &&
+        item.id !== this.object?.id &&
+        // A box cannot go into a box inside it.
+        !(this.object?.group && this.object.members?.includes(item.id))
+    )
+  );
+  /** A box (a subgraph, an architecture group): the box it is directly in, when it can move. */
+  groupParent = $derived(
+    this.kind && this.object?.group
+      ? groupParent(inputState.code, this.kind, this.object.id)
+      : undefined
   );
   canAddAfter = $derived(canAddAfter(this.kind, this.object));
   canConnect = $derived(canConnect(this.kind, this.object));
@@ -615,9 +628,12 @@ class SelectionModel {
   moveTo = async (group: string) => {
     const { object } = this;
     if (!object) return;
-    const next = this.service
-      ? moveService(inputState.code, object.id, group)
-      : moveNodeToLane(inputState.code, object.id, group);
+    const next =
+      object.group && this.kind
+        ? moveGroup(inputState.code, this.kind, object.id, group)
+        : this.service
+          ? moveService(inputState.code, object.id, group)
+          : moveNodeToLane(inputState.code, object.id, group);
     await this.apply(next, t('edit.moved', { name: this.label }));
   };
   setFields = async (values: DetailValues) => {

@@ -16,8 +16,13 @@
   import { labelOf, templateForms } from '$/util/templateForms';
   import { templateDialog, templateNotice } from '$/util/templateNotice.svelte';
   import { thumbnail } from '$/util/templateThumbnails';
+  import { myTemplates, type MyTemplate } from '$/util/myTemplates.svelte';
+  import { prompt } from '$/util/notify';
+  import { getTitle } from '$/util/diagramTitle';
+  import { inputState } from '$/util/state.svelte';
   import { logEvent } from '$lib/util/stats';
   import { cn } from '$lib/utils';
+  import DeleteIcon from '~icons/material-symbols/delete-outline';
   import FormIcon from '~icons/material-symbols/dynamic-form-outline-rounded';
   import OpenIcon from '~icons/material-symbols/open-in-new-rounded';
   import SearchIcon from '~icons/material-symbols/search-rounded';
@@ -28,9 +33,12 @@
   // search; a business template that has a form also offers it, TemplateForms.svelte).
   // Every result opens in a new browser tab, through the same link a shared diagram
   // uses, so the diagram in this tab stays as it is and nothing needs asking.
+  // A third tab, マイテンプレート, keeps the user's own diagrams to start from
+  // (myTemplates.svelte.ts), and saves the diagram in this tab as one.
   const tabs: { id: NewDialogTab; label: string }[] = [
     { id: 'type', label: t('newDlg.tabType') },
-    { id: 'sample', label: t('newDlg.tabSample') }
+    { id: 'sample', label: t('newDlg.tabSample') },
+    { id: 'mine', label: t('newDlg.tabMine') }
   ];
 
   let message = $state('');
@@ -154,6 +162,54 @@
   const previewSvg = $derived(
     preview && preview.for === selected?.example.code ? preview : undefined
   );
+
+  // ---- マイテンプレート ---------------------------------------------------------------
+  const mine = $derived(myTemplates.list);
+  let mineName = $state('');
+  let minePicked = $state<string | undefined>();
+  const mineSelected = $derived(mine.find(({ id }) => id === minePicked) ?? mine[0]);
+  $effect(() => {
+    if (editorUi.dialog === 'new' && editorUi.newTab === 'mine') {
+      mineName = getTitle(inputState.code);
+    }
+  });
+  const saveMine = () => {
+    const name = mineName.trim();
+    if (!name) return;
+    if (mine.some((item) => item.name === name) && !prompt(t('newDlg.mineOverwrite', { name })))
+      return;
+    const saved = myTemplates.save(name, {
+      code: inputState.code,
+      mermaid: inputState.mermaid,
+      rough: !!inputState.rough
+    });
+    message = saved ? t('newDlg.mineSaved', { name }) : t('newDlg.mineFull');
+    if (saved) minePicked = saved.id;
+  };
+  const removeMine = (item: MyTemplate) => {
+    if (prompt(t('newDlg.mineDeleteConfirm', { name: item.name }))) {
+      myTemplates.remove(item.id);
+      message = '';
+    }
+  };
+  let minePreview = $state<{ svg: string; for: string } | undefined>();
+  $effect(() => {
+    const item = mineSelected;
+    if (editorUi.dialog !== 'new' || editorUi.newTab !== 'mine' || !item) return;
+    const code = item.code;
+    let live = true;
+    void thumbnail('new-dialog-mine', code).then((svg) => {
+      if (live) minePreview = { for: code, svg };
+    });
+    return () => {
+      live = false;
+    };
+  });
+  const minePreviewSvg = $derived(
+    minePreview && minePreview.for === mineSelected?.code ? minePreview : undefined
+  );
+  const dateOf = (time: number) =>
+    new Date(time).toLocaleDateString(locale === 'ja' ? 'ja-JP' : 'en-US');
 
   const choice = (active: boolean) => (active ? 'default' : 'outline');
 </script>
@@ -281,6 +337,103 @@
             <OpenIcon />
             {t('newDlg.createType', { name: kindName(kind) })}
           </Button>
+          {#if shownMessage}
+            <p role="status" class="text-xs text-muted-foreground" data-testid={TID.newDlgMessage}>
+              {shownMessage}
+            </p>
+          {/if}
+        </aside>
+      </div>
+    {:else if editorUi.newTab === 'mine'}
+      <div
+        class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_18rem]"
+        role="tabpanel"
+        data-testid={TID.newDlgMine}>
+        <div class="flex min-h-0 flex-col">
+          <form
+            class="flex items-center gap-2 border-b border-border p-3"
+            onsubmit={(event) => {
+              event.preventDefault();
+              saveMine();
+            }}>
+            <span class="shrink-0 text-sm font-semibold">{t('newDlg.mineSaveLabel')}</span>
+            <Input
+              bind:value={mineName}
+              class="h-9 min-w-0 flex-1"
+              maxlength={60}
+              placeholder={t('newDlg.mineNamePlaceholder')}
+              aria-label={t('newDlg.mineNamePlaceholder')}
+              data-testid={TID.newDlgMineName} />
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!mineName.trim()}
+              data-testid={TID.newDlgMineSave}>{t('newDlg.mineSave')}</Button>
+          </form>
+          <div
+            class="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] content-start gap-2 overflow-y-auto p-3">
+            {#each mine as item (item.id)}
+              {@const on = mineSelected?.id === item.id}
+              <button
+                type="button"
+                class={cn(
+                  'flex min-w-0 flex-col gap-1 rounded-md border p-2 text-left',
+                  on
+                    ? 'border-accent ring-1 ring-accent'
+                    : 'border-border hover:border-muted-foreground'
+                )}
+                aria-pressed={on}
+                data-testid={TID.newDlgMineItem}
+                data-title={item.name}
+                onclick={() => {
+                  minePicked = item.id;
+                  message = '';
+                }}>
+                <span class="text-sm leading-tight font-medium break-words">{item.name}</span>
+                <span class="text-xs text-muted-foreground">{dateOf(item.time)}</span>
+              </button>
+            {:else}
+              <p class="col-span-full text-sm text-muted-foreground">{t('newDlg.mineEmpty')}</p>
+            {/each}
+          </div>
+        </div>
+        <aside class="flex min-h-0 flex-col gap-3 overflow-y-auto border-l border-border p-3">
+          {#if mineSelected}
+            <div
+              class="grid h-36 shrink-0 place-items-center overflow-hidden rounded-md bg-white p-1 text-xs text-muted-foreground [&>svg]:h-full [&>svg]:max-w-full"
+              data-testid={TID.newDlgPreview}>
+              {#if minePreviewSvg?.svg}
+                <!-- eslint-disable-next-line svelte/no-at-html-tags -- rendered by mermaid (its own sanitising) from the user's saved code -->
+                {@html minePreviewSvg.svg}
+              {:else if minePreviewSvg}
+                {t('newDlg.previewEmpty')}
+              {/if}
+            </div>
+            <h3 class="text-base font-semibold break-words">{mineSelected.name}</h3>
+            <Button
+              href={newTabHref(mineSelected.code, {
+                mermaid: mineSelected.mermaid,
+                rough: mineSelected.rough
+              })}
+              target="_blank"
+              rel="noopener"
+              class="mt-auto w-full"
+              data-testid={TID.newDlgMineStart}
+              onclick={() => mineSelected && opened(mineSelected.name)}>
+              <OpenIcon />
+              {t('newDlg.mineStart')}
+            </Button>
+            <Button
+              variant="outline"
+              class="w-full"
+              data-testid={TID.newDlgMineDelete}
+              onclick={() => mineSelected && removeMine(mineSelected)}>
+              <DeleteIcon />
+              {t('newDlg.mineDelete')}
+            </Button>
+          {:else}
+            <p class="text-sm text-muted-foreground">{t('newDlg.mineHint')}</p>
+          {/if}
           {#if shownMessage}
             <p role="status" class="text-xs text-muted-foreground" data-testid={TID.newDlgMessage}>
               {shownMessage}

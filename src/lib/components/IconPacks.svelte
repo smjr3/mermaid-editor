@@ -12,7 +12,9 @@
   } from '$/util/customIconStore';
   import { iconPacks } from '$/util/iconPacks';
   import { onMount } from 'svelte';
+  import { anchorDownload } from '$/util/saveFile';
   import DeleteIcon from '~icons/material-symbols/delete-outline';
+  import DownloadIcon from '~icons/material-symbols/download-rounded';
 
   // Local: the icon packs — the bundled ones, and SVG / Iconify JSON packs imported into
   // this browser (customIconStore.ts) — as the content of the inspector's 「アイコン集」 dialog.
@@ -140,6 +142,21 @@
               {t('icons.count', { count: String(Object.keys(pack.icons).length) })}
             </span>
           </span>
+          <span class="flex-1"></span>
+          <!-- Local: the pack as an Iconify JSON file, which 取り込む reads back elsewhere. -->
+          <Button
+            variant="ghost"
+            size="sm"
+            title={t('icons.download', { prefix: pack.prefix })}
+            aria-label={t('icons.download', { prefix: pack.prefix })}
+            data-testid={TID.iconPackDownload}
+            onclick={() =>
+              anchorDownload(
+                new Blob([JSON.stringify(pack)], { type: 'application/json' }),
+                `${pack.prefix}.json`
+              )}>
+            <DownloadIcon />
+          </Button>
           <Button
             variant="ghost"
             size="sm"

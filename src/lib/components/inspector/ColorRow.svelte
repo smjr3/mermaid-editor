@@ -1,12 +1,16 @@
 <script lang="ts">
   import { t } from '$/i18n';
-  import { colorRecent } from '$/util/colorRecent.svelte';
+  import { colorPinned, colorRecent } from '$/util/colorRecent.svelte';
+  import { notify } from '$/util/notify';
+  import PinIcon from '~icons/material-symbols/keep-outline';
+  import PinOffIcon from '~icons/material-symbols/keep-off-outline';
   import { lineColors, parsePresets, swatches, tint, type Swatch } from '$/util/colors';
   import { env } from '$/util/env';
 
   // Local: one row of colour buttons for the inspector: the theme's colour (none), the
   // palette (a deployment's MERMAID_COLOR_PRESETS, or the built-in one), ＋好きな色 (any
-  // colour, remembered in colorRecent.svelte.ts) and the last three colours picked freely.
+  // colour, remembered in colorRecent.svelte.ts), the colours the user pinned (📌, which
+  // pins or unpins the current colour) and the last three colours picked freely.
   // `fill` mode picks a fill with its border (an object, a lane); `line` mode one colour
   // (a border, a text colour, an arrow, the line colour). The none button, the palette
   // and ＋ share one line whatever the panel's width: each grows to 20px and shrinks to
@@ -76,16 +80,28 @@
       stroke: color
     }));
   });
-  // The colours picked freely that the palette does not already offer, latest first.
+  const inPalette = (color: string) =>
+    props.mode === 'fill'
+      ? palette.some(({ stroke }) => same(stroke, color))
+      : lines.some((line) => same(line, color));
+  const pinned = $derived(colorPinned.list);
+  // The colours picked freely that the palette and the pins do not already offer, latest first.
   const recents = $derived(
     colorRecent.list
-      .filter((color) =>
-        props.mode === 'fill'
-          ? !palette.some(({ stroke }) => same(stroke, color))
-          : !lines.some((line) => same(line, color))
-      )
+      .filter((color) => !inPalette(color) && !pinned.some((pin) => same(pin, color)))
       .slice(0, 3)
   );
+  // The colour 📌 acts on: the current one, when it is a #rrggbb colour.
+  const currentColor = $derived.by(() => {
+    const color = props.mode === 'fill' ? props.current?.stroke : props.current;
+    return color && /^#[\da-f]{6}$/i.test(color) ? color.toLowerCase() : undefined;
+  });
+  const currentPinned = $derived(
+    currentColor !== undefined && pinned.some((pin) => same(pin, currentColor))
+  );
+  const togglePin = () => {
+    if (currentColor && !colorPinned.toggle(currentColor)) notify(t('insp.colorPinFull'));
+  };
   const isNone = $derived(props.current === undefined);
   const pickedValue = $derived.by(() => {
     const color = props.mode === 'fill' ? props.current?.stroke : props.current;
@@ -144,6 +160,19 @@
         onchange={(event) => pickAny(event.currentTarget.value)} />
     </label>
   </div>
+  {#each pinned as color, index (color)}
+    <button
+      type="button"
+      class={[dot, isActive(color) && 'outline-2 outline-foreground']}
+      style:background-color={props.mode === 'fill' ? tint(color) : color}
+      style:border-color={color}
+      title={t('insp.colorPinned', { color })}
+      aria-label={t('insp.colorPinned', { color })}
+      aria-pressed={isActive(color)}
+      data-color={color}
+      data-testid={`${props.testID}-pinned-${index}`}
+      onclick={() => pickColor(color)}></button>
+  {/each}
   {#if recents.length > 0}
     {#each recents as color, index (color)}
       <button
@@ -158,5 +187,21 @@
         data-testid={`${props.testID}-recent-${index}`}
         onclick={() => pickColor(color)}></button>
     {/each}
+  {/if}
+  {#if currentColor && (currentPinned || !inPalette(currentColor))}
+    <button
+      type="button"
+      class="grid size-4 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+      title={currentPinned
+        ? t('insp.colorUnpin', { color: currentColor })
+        : t('insp.colorPin', { color: currentColor })}
+      aria-label={currentPinned
+        ? t('insp.colorUnpin', { color: currentColor })
+        : t('insp.colorPin', { color: currentColor })}
+      aria-pressed={currentPinned}
+      data-testid={`${props.testID}-pin`}
+      onclick={togglePin}>
+      {#if currentPinned}<PinOffIcon class="size-3.5" />{:else}<PinIcon class="size-3.5" />{/if}
+    </button>
   {/if}
 </div>

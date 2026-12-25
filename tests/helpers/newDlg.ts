@@ -11,11 +11,12 @@ interface Opener {
 const byTid = (id: string) => `[data-testid="${id}"]`;
 
 /** Opens the 新規 dialog from the header menu on the given tab. */
-export const openNewDialog = async (page: Page, tab: 'type' | 'sample'): Promise<void> => {
+export const openNewDialog = async (page: Page, tab: 'type' | 'sample' | 'mine'): Promise<void> => {
   const dialog = page.getByTestId(TID.newDlg);
   if (!(await dialog.isVisible())) {
     await page.getByTestId(TID.wsNewMenu).click();
-    await page.getByTestId(tab === 'type' ? TID.wsNewFromType : TID.wsNewFromSample).click();
+    const items = { mine: TID.wsNewFromMine, sample: TID.wsNewFromSample, type: TID.wsNewFromType };
+    await page.getByTestId(items[tab]).click();
   }
   await expect(dialog).toBeVisible();
   const tabButton = page.getByTestId(`${TID.newDlgTab}-${tab}`);

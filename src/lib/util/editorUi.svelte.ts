@@ -14,7 +14,7 @@
  */
 
 export type EditorDialog = 'new' | 'export' | 'share';
-export type NewDialogTab = 'type' | 'sample';
+export type NewDialogTab = 'type' | 'sample' | 'mine';
 export type InspectorFocus = 'name' | 'color' | 'shape' | 'icon' | 'label';
 
 export const editorUi = $state<{

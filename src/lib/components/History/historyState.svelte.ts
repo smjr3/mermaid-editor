@@ -46,6 +46,9 @@ export const historyState = {
   }
 };
 
+// Local: both saved timelines, for the editor's data file (userData.ts).
+export const allSavedEntries = (): HistoryEntry[] => [...manual.value, ...auto.value];
+
 export const setMode = (next: HistoryType): void => {
   mode.value = next;
 };

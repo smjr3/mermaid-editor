@@ -64,20 +64,29 @@ test.describe('Header', () => {
     await expect(page.getByTestId('command-palette')).toHaveCount(0);
   });
 
-  test('新規 offers two ways to start and, after them, 初期化; each opens its dialog', async ({
+  test('新規 offers three ways to start, the backup, and last 初期化; each opens its dialog', async ({
     editPage,
     page
   }) => {
     await editPage.checkTextInView('Car');
     await openNewMenu(page);
     const menu = page.getByTestId(TID.wsNewFromType).locator('..');
-    await expect(menu.getByRole('button')).toHaveCount(3);
+    await expect(menu.getByRole('button')).toHaveCount(6);
+    await expect(menu.getByRole('button').nth(3)).toHaveAttribute(
+      'data-testid',
+      TID.wsBackupExport
+    );
+    await expect(menu.getByRole('button').nth(4)).toHaveAttribute(
+      'data-testid',
+      TID.wsBackupRestore
+    );
     await expect(menu.getByRole('button').last()).toHaveAttribute(
       'data-testid',
       TID.resetAllButton
     );
     await expect(page.getByTestId(TID.wsNewFromType)).toHaveText(t('ws.newFromType'));
     await expect(page.getByTestId(TID.wsNewFromSample)).toHaveText(t('ws.newFromSample'));
+    await expect(page.getByTestId(TID.wsNewFromMine)).toHaveText(t('ws.newFromMine'));
 
     await page.getByTestId(TID.wsNewFromType).click();
     await expect(page.getByTestId(TID.newDlg)).toBeVisible();
@@ -91,6 +100,15 @@ test.describe('Header', () => {
     await openNewMenu(page);
     await page.getByTestId(TID.wsNewFromSample).click();
     await expect(page.getByTestId(`${TID.newDlgTab}-sample`)).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId(TID.newDlg)).toBeHidden();
+
+    await openNewMenu(page);
+    await page.getByTestId(TID.wsNewFromMine).click();
+    await expect(page.getByTestId(`${TID.newDlgTab}-mine`)).toHaveAttribute(
       'aria-selected',
       'true'
     );

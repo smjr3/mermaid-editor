@@ -27,6 +27,7 @@ export const TID = {
   canvasViewMode: 'canvas-view-mode',
   canvasZoomLevel: 'canvas-zoom-level',
   codeErrorMessage: 'code-error-message',
+  codePointOutline: 'code-point-outline',
   connectGuide: 'connect-guide',
   connectHandle: 'connect-handle',
   connectTarget: 'connect-target',

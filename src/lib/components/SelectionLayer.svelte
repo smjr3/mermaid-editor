@@ -34,6 +34,7 @@
     type Selected
   } from '$/util/selection.svelte';
   import { chartFields, setChartFields } from '$/util/chartEdit';
+  import { codePoint } from '$/util/codeLink.svelte';
   import { flowNodeDetails, serviceDetails } from '$/util/diagramModify';
   import { reorderBy, reorderSteps } from '$/util/dragMove';
   import { groupParent } from '$/util/groupMove';
@@ -316,6 +317,20 @@
   let hover = $state<
     { item: Selected; box: Box; connectable: boolean; movable: boolean } | undefined
   >();
+  // What the last click in the code is written for (codeLink.svelte.ts): outlined, not selected.
+  let pointed = $state<Box | undefined>();
+  $effect(() => {
+    const item = codePoint.item;
+    const rect = item && !isSelected(item) ? findElement(item)?.getBoundingClientRect() : undefined;
+    const hostRect = host?.getBoundingClientRect();
+    pointed = rect &&
+      hostRect && {
+        height: rect.height,
+        left: rect.left - hostRect.left,
+        top: rect.top - hostRect.top,
+        width: rect.width
+      };
+  });
   // An arrow being drawn (a drag from a handle, or "ここから矢印" waiting for its target):
   // a line from the shape it starts at to the pointer, and the shape it would end at.
   let guide = $state<{ x1: number; y1: number; x2: number; y2: number } | undefined>();
@@ -544,6 +559,7 @@
     const fromMouse = (event: PointerEvent | MouseEvent) =>
       !('pointerType' in event) || event.pointerType === 'mouse';
     const onDown = (event: PointerEvent) => {
+      codePoint.item = undefined;
       downAt = { x: event.clientX, y: event.clientY };
       // The touch pan listens to pointer events (hammer.js inside svg-pan-zoom): a mouse
       // press must not reach it, the mouse's drags are decided below. Not prevented, so
@@ -981,6 +997,7 @@
     // A trackpad's two-finger scroll moves the picture; a mouse wheel and a pinch zoom it
     // (svg-pan-zoom's own wheel handler, which this keeps the scroll from).
     const onWheel = (event: WheelEvent) => {
+      codePoint.item = undefined;
       // The picture moves under the pointer: what was under it no longer is.
       hover = undefined;
       if (!onView(event.target) || !panZoomState) return;
@@ -1159,6 +1176,16 @@
   {/if}
 {/each}
 
+{#if pointed}
+  <div
+    class="pointer-events-none absolute z-10 rounded-sm outline-2 outline-offset-2 outline-accent outline-dashed"
+    style:left={`${pointed.left}px`}
+    style:top={`${pointed.top}px`}
+    style:width={`${pointed.width}px`}
+    style:height={`${pointed.height}px`}
+    data-testid={TID.codePointOutline}>
+  </div>
+{/if}
 {#if hover && !isSelected(hover.item)}
   <div
     class="pointer-events-none absolute z-10 rounded-sm outline-2 outline-offset-2 outline-accent/40"
@@ -1279,15 +1306,16 @@
 
 {#if model.done && !model.warning && !selection.renaming}
   <div
-    class="absolute top-2 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-md border bg-card py-1 pr-1 pl-3 text-sm shadow"
+    class="pointer-events-none absolute bottom-2 left-2 z-20 flex max-w-[55%] items-center gap-2 rounded-md border bg-card py-1 pr-1 pl-3 text-sm shadow"
     role="status"
-    data-selection-ui
     data-testid={TID.selectionDone}>
+    <!-- Only 元に戻す takes the mouse: a shape under the words can still be clicked. -->
     <span class="truncate">{model.done}</span>
     {#if codeHistory.canUndo}
       <button
         type="button"
-        class="shrink-0 rounded px-2 py-0.5 text-accent hover:bg-muted"
+        data-selection-ui
+        class="pointer-events-auto shrink-0 rounded px-2 py-0.5 text-accent hover:bg-muted"
         data-testid={TID.selectionDoneUndo}
         onclick={() => {
           model.dismissDone();

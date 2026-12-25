@@ -64,19 +64,20 @@ test.describe('Header', () => {
     await expect(page.getByTestId('command-palette')).toHaveCount(0);
   });
 
-  test('新規 offers three ways to start, the backup, and last 初期化; each opens its dialog', async ({
+  test('新規 offers three ways to start, a file, the backup, and last 初期化; each opens its dialog', async ({
     editPage,
     page
   }) => {
     await editPage.checkTextInView('Car');
     await openNewMenu(page);
     const menu = page.getByTestId(TID.wsNewFromType).locator('..');
-    await expect(menu.getByRole('button')).toHaveCount(6);
-    await expect(menu.getByRole('button').nth(3)).toHaveAttribute(
+    await expect(menu.getByRole('button')).toHaveCount(7);
+    await expect(menu.getByRole('button').nth(3)).toHaveAttribute('data-testid', TID.wsOpenFile);
+    await expect(menu.getByRole('button').nth(4)).toHaveAttribute(
       'data-testid',
       TID.wsBackupExport
     );
-    await expect(menu.getByRole('button').nth(4)).toHaveAttribute(
+    await expect(menu.getByRole('button').nth(5)).toHaveAttribute(
       'data-testid',
       TID.wsBackupRestore
     );

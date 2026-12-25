@@ -613,6 +613,7 @@ modifications as if they were local customizations.
 | Added    | `src/lib/components/DiagramContextMenu.svelte`        |
 | Modified | `src/lib/components/Editor.svelte`                    |
 | Modified | `src/lib/components/ExternalLinkWrapper.svelte`       |
+| Added    | `src/lib/components/FileDrop.svelte`                  |
 | Added    | `src/lib/components/GuideTour.svelte`                 |
 | Added    | `src/lib/components/HelpButton.svelte`                |
 | Modified | `src/lib/components/History/History.svelte`           |
@@ -701,6 +702,9 @@ modifications as if they were local customizations.
 | Added    | `src/lib/util/codeError.ts`                           |
 | Added    | `src/lib/util/codeHealth.svelte.ts`                   |
 | Added    | `src/lib/util/codeHealth.test.ts`                     |
+| Added    | `src/lib/util/codeLink.svelte.ts`                     |
+| Added    | `src/lib/util/codeLink.test.ts`                       |
+| Added    | `src/lib/util/codeLink.ts`                            |
 | Added    | `src/lib/util/codeText.ts`                            |
 | Added    | `src/lib/util/colorRecent.svelte.ts`                  |
 | Added    | `src/lib/util/colors.test.ts`                         |
@@ -732,6 +736,8 @@ modifications as if they were local customizations.
 | Added    | `src/lib/util/dragMove.ts`                            |
 | Added    | `src/lib/util/drawioExport.test.ts`                   |
 | Added    | `src/lib/util/drawioExport.ts`                        |
+| Added    | `src/lib/util/edgeInsert.test.ts`                     |
+| Added    | `src/lib/util/edgeInsert.ts`                          |
 | Added    | `src/lib/util/editorLayout.svelte.ts`                 |
 | Added    | `src/lib/util/editorLayout.test.ts`                   |
 | Added    | `src/lib/util/editorUi.svelte.ts`                     |
@@ -748,6 +754,8 @@ modifications as if they were local customizations.
 | Modified | `src/lib/util/fileLoaders/loader.ts`                  |
 | Added    | `src/lib/util/flowShapes.test.ts`                     |
 | Added    | `src/lib/util/flowShapes.ts`                          |
+| Added    | `src/lib/util/groupMove.test.ts`                      |
+| Added    | `src/lib/util/groupMove.ts`                           |
 | Added    | `src/lib/util/helpContent.test.ts`                    |
 | Added    | `src/lib/util/helpContent.ts`                         |
 | Added    | `src/lib/util/htmlExport.test.ts`                     |
@@ -792,8 +800,12 @@ modifications as if they were local customizations.
 | Added    | `src/lib/util/newDiagram.ts`                          |
 | Added    | `src/lib/util/newTab.ts`                              |
 | Added    | `src/lib/util/newThumbs.ts`                           |
+| Added    | `src/lib/util/nodeClipboard.test.ts`                  |
+| Added    | `src/lib/util/nodeClipboard.ts`                       |
 | Added    | `src/lib/util/offline.ts`                             |
 | Added    | `src/lib/util/onboarding.svelte.ts`                   |
+| Added    | `src/lib/util/openFile.test.ts`                       |
+| Added    | `src/lib/util/openFile.ts`                            |
 | Added    | `src/lib/util/panZoom.test.ts`                        |
 | Modified | `src/lib/util/panZoom.ts`                             |
 | Modified | `src/lib/util/persist.svelte.test.ts`                 |
@@ -881,6 +893,7 @@ modifications as if they were local customizations.
 | Added    | `tests/contradictions.spec.ts`                        |
 | Modified | `tests/diagramUpdate.spec.ts`                         |
 | Added    | `tests/directEdit.spec.ts`                            |
+| Added    | `tests/directManipulation.spec.ts`                    |
 | Deleted  | `tests/docMap.spec.ts`                                |
 | Added    | `tests/dragMove.spec.ts`                              |
 | Added    | `tests/editControls.spec.ts`                          |

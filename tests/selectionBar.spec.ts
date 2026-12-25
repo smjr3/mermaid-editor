@@ -111,6 +111,7 @@ test.describe('Selection bar', () => {
         'selectSame',
         'moveLeft',
         'connectFrom',
+        'duplicate',
         'delete'
       ]);
     // The same words as the registry, with the key in the title.
@@ -129,7 +130,16 @@ test.describe('Selection bar', () => {
     await expect(outlines(page)).toHaveAttribute('data-selected', 'edge-0');
     await expect
       .poll(() => allCmds(page))
-      .toEqual(['color', 'line', 'selectSame', 'edgeFrom', 'edgeTo', 'reverse', 'delete']);
+      .toEqual([
+        'color',
+        'line',
+        'selectSame',
+        'edgeFrom',
+        'edgeTo',
+        'reverse',
+        'insertBetween',
+        'delete'
+      ]);
 
     // Several: only what applies to all of them.
     await node(page, 'Left').click();
@@ -139,7 +149,7 @@ test.describe('Selection bar', () => {
     );
     await expect
       .poll(() => allCmds(page))
-      .toEqual(['color', 'shape', 'text', 'selectSame', 'delete']);
+      .toEqual(['color', 'shape', 'text', 'selectSame', 'duplicate', 'delete']);
 
     // ✕ clears the selection: the add buttons are back.
     await bar(page).getByTestId(TID.selectionBarClear).click();
@@ -341,6 +351,7 @@ test.describe('Selection bar', () => {
       'selectSame',
       'moveLeft',
       'connectFrom',
+      'duplicate',
       'delete'
     ]);
     expect(onBar.length).toBeLessThan(all.length);

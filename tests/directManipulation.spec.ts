@@ -124,7 +124,7 @@ test.describe('Working on the picture itself', () => {
     await expect.poll(() => code(page)).toMatch(/\n {2}subgraph Inner\n {4}A\[Task A\]\n {2}end/);
   });
 
-  test('the picture marks its line in the code, and a click in the code selects', async ({
+  test('the picture marks its line in the code, and a click in the code points at its shape', async ({
     editPage,
     page
   }) => {
@@ -137,7 +137,11 @@ test.describe('Working on the picture itself', () => {
     await page.locator('.monaco-editor .view-line', { hasText: 'Order' }).click({
       position: { x: 30, y: 8 }
     });
-    await expect.poll(() => selected(page)).toEqual(['A']);
+    // Outlined, not selected: the panel beside the diagram stays as it is.
+    await expect(page.getByTestId(TID.codePointOutline)).toBeVisible();
+    await expect.poll(() => selected(page)).toEqual([]);
+    await page.keyboard.type(' ');
+    await expect(page.getByTestId(TID.codePointOutline)).toHaveCount(0);
   });
 
   test('Ctrl+0 fits the picture after zooming', async ({ editPage, page }) => {

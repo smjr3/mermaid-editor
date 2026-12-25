@@ -145,6 +145,6 @@ test.describe('Offline build', () => {
     await expect(page.getByTestId(TID.inspIconDialog)).toBeHidden();
     await page.getByTestId(TID.inspIconPacks).click();
     page.once('dialog', (dialog) => void dialog.accept());
-    await page.getByTestId(TID.iconPackList).getByRole('button').first().click();
+    await page.getByTestId(TID.iconPackDelete).first().click();
   });
 });

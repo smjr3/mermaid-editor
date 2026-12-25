@@ -76,6 +76,7 @@ export const TID = {
   iconBrowseList: 'icon-browse-list',
   iconBrowseNext: 'icon-browse-next',
   iconBrowsePrev: 'icon-browse-prev',
+  iconPackDelete: 'icon-pack-delete',
   iconPackDownload: 'icon-pack-download',
   iconPackFiles: 'icon-pack-files',
   iconPackImport: 'icon-pack-import',

@@ -41,7 +41,7 @@ test.describe('Icon import', () => {
 
     await openPacks(page);
     page.once('dialog', (dialog) => void dialog.accept());
-    await page.getByTestId(TID.iconPackList).getByRole('button').first().click();
+    await page.getByTestId(TID.iconPackDelete).first().click();
     await expect(page.getByTestId(TID.iconPackList)).not.toContainText('corp');
   });
 

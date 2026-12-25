@@ -162,6 +162,7 @@
             size="sm"
             title={t('icons.delete', { prefix: pack.prefix })}
             aria-label={t('icons.delete', { prefix: pack.prefix })}
+            data-testid={TID.iconPackDelete}
             onclick={() => remove(pack.prefix)}>
             <DeleteIcon />
           </Button>

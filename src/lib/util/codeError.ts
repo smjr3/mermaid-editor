@@ -91,7 +91,48 @@ export interface CodeErrorDescription {
   line?: number;
   /** The object the message names (a self-nested state). */
   name?: string;
+  /** The text the mistake is at (what mermaid could not read), or the full-width character found. */
+  near?: string;
 }
+
+/** The text a jison error points at: what follows its `^`, cut at the excerpt's end. */
+const jisonNear = (message: string): string | undefined => {
+  const match = jisonPattern.exec(message);
+  if (!match) return undefined;
+  const text = match[2].slice(match[3].length).trim();
+  return text ? [...text].slice(0, 16).join('') : undefined;
+};
+
+/** The line without what is free text: quoted strings, `%%` comments and what brackets or pipes hold. */
+const syntaxOnly = (line: string): string =>
+  line
+    .replace(/%%.*$/, '')
+    .replaceAll(/"[^"]*"/g, '""')
+    .replaceAll(/\|[^|]*\|/g, '||')
+    .replaceAll(/\[[^[\]]*\]|\([^()]*\)|\{[^{}]*\}/g, '');
+
+/**
+ * A full-width character where mermaid reads syntax (a space typed with the Japanese
+ * input on, `＞`, `（`, `：` …): it looks right and never parses.
+ */
+const fullWidthIn = (line: string): string | undefined =>
+  /[\u3000＞＜－＝｜［］（）｛｝：；＆]/.exec(syntaxOnly(line))?.[0];
+
+/** Whether the line opens a bracket it does not close (what a closed pair holds is free text). */
+const unbalanced = (line: string): boolean => {
+  const text = line
+    .replace(/%%.*$/, '')
+    .replaceAll(/"[^"]*"/g, '')
+    .replaceAll(/\|[^|]*\|/g, '');
+  const closes: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
+  const open: string[] = [];
+  for (const char of text) {
+    if (char in closes) open.push(char);
+    // A closing bracket that does not match the open one is text inside it (`[1) x]`).
+    else if (open.length > 0 && closes[open.at(-1) ?? ''] === char) open.pop();
+  }
+  return open.length > 0;
+};
 
 // ---- Code mermaid parses but cannot draw without hanging the page ----
 
@@ -150,9 +191,24 @@ export const describeCodeError = (message: string, code: string): CodeErrorDescr
     return line === undefined ? { key: 'recover.unknown' } : { key: 'recover.noType', line };
   }
   if (line === undefined) return { key: 'recover.unknown' };
-  // The line ended where mermaid expected more: an arrow without its target, an open bracket.
+  const text = code.split(/\r?\n/)[line - 1] ?? '';
+  // What the eye cannot tell from the right character comes first: it explains the rest.
+  const wide = fullWidthIn(text);
+  if (wide === '\u3000') return { key: 'recover.fullWidthSpace', line };
+  if (wide) return { key: 'recover.fullWidth', line, near: wide };
+  // An open bracket takes the lines after it in: mermaid reports the mistake further down.
+  const lines = code.split(/\r?\n/);
+  for (let at = line; at >= Math.max(1, line - 5); at--) {
+    if (unbalanced(lines[at - 1] ?? '')) return { key: 'recover.bracket', line: at };
+  }
+  // The line ended where mermaid expected more: an arrow without its target.
   if (/got 'EOF'|got 'NEWLINE'|Expecting[^\n]*but found end of input/.test(message)) {
     return { key: 'recover.unfinished', line };
   }
-  return { key: 'recover.atLine', line };
+  // The excerpt runs on into the next lines: only what this line holds is named.
+  let near = jisonNear(message) ?? '';
+  while (near && !text.includes(near)) near = [...near].slice(0, -1).join('').trimEnd();
+  return [...near].length >= 2
+    ? { key: 'recover.atLineNear', line, near }
+    : { key: 'recover.atLine', line };
 };

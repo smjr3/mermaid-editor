@@ -121,6 +121,8 @@ export const helpContent: Record<Locale, HelpSection[]> = {
       items: [
         'In the code, F2 on a name renames that ID everywhere in the diagram (the line under the code says so too).',
         'Keys on a selected shape (when you are not typing): Enter adds the next node (type its name, Enter again), Tab adds a branch beside it (one more way out of a decision), Delete deletes, F2 renames, the arrow keys move along the arrows, Ctrl+A selects everything, Escape clears.',
+        'Flowcharts and swimlanes: Ctrl+C / Ctrl+V copy and paste the selected shapes (with their colours and the arrows between them; into the selected lane, and into another diagram too), Ctrl+D duplicates, Ctrl+X cuts; "Copy look" and "Paste look" in the right-click menu carry a shape\'s form and colours onto others. Point at a shape and drag from one of the two round handles on its edge to another shape to draw an arrow. With an arrow selected, "+ Insert between" puts a new shape in its middle. A box inside a box can be dragged into another box or out, or sent there with "Move to" in the panel.',
+        'Selecting something in the picture marks its line in the code, and a click in the code selects what is written there. Ctrl+0 fits the whole picture, Ctrl + and Ctrl − zoom; on a trackpad two fingers move the picture and a pinch zooms. "Open a file…" under New ▾, or a .mmd, text or Markdown file dropped on the editor, opens a diagram from a file.',
         'Fold the settings panel away if you only write code, or the code pane if you only work on the picture; this browser remembers what is folded and how wide each column is.',
         'The sun / moon button at the right of the header switches the app to dark mode (the diagram looks the same). "Clear everything and start over…" at the foot of New ▾ returns everything to the starting diagram (History is kept). If the config (JSON) breaks, "Reset config" on the Config JSON tab puts it back.',
         'When the code has a mistake, the line under the code and a notice over the picture say which line, and the picture stays as it last was. "Revert to the last valid state" puts that code back (Undo brings your change back again); the add bar and the panel wait until the code is fixed, though theme and other settings still work.',
@@ -242,6 +244,8 @@ export const helpContent: Record<Locale, HelpSection[]> = {
       items: [
         'コード欄で名前の上にカーソルを置いて F2 を押すと、図の中のその ID をまとめて変えられます（コード欄の下にも案内が出ています）。',
         '図形を選択中のキー操作（入力中でないとき）：Enter で次の図形を追加（名前を入れて Enter）、Tab で横に分岐を追加（分岐の図形ならそこから出る道を追加）、Delete で削除、F2 で名前を変更、矢印キーで矢印をたどる、Ctrl+A ですべて選択、Esc で選択を解除。',
+        'フローチャートとスイムレーンでは、Ctrl+C ／ Ctrl+V で選んだ図形をコピーして貼り付けられます（色と、選んだ図形どうしの矢印も一緒。レーンを選んでいればその中へ。別の図にも貼れます）。Ctrl+D で複製、Ctrl+X で切り取り。右クリックメニューの「書式をコピー」「書式を貼り付け」で、形と色だけを他の図形に移せます。図形にマウスを乗せると縁に出る丸いつまみから別の図形までドラッグすると矢印を引けます。矢印を選んで「＋間に追加」を押すと、その途中に図形が入ります。箱の中の箱は、ドラッグで別の箱の中や外へ移せます（設定パネルの「移動先」でも移せます）。',
+        '図で選んだものはコードの該当行に印が付き、コードをクリックするとそこに書かれた図形や矢印が選ばれます。Ctrl+0 で全体表示、Ctrl と +／− で拡大・縮小。トラックパッドは2本指で図の移動、ピンチで拡大・縮小です。「新規 ▾」の「ファイルを開く…」か、.mmd・テキスト・Markdown のファイルを画面に落とすと、ファイルから図を開けます。',
         'コードだけ書くときは設定パネルを、図だけ触るときはコード欄をたたむと図を広く使えます。たたんだ状態と各列の幅はこのブラウザに記憶されます。',
         'ヘッダー右端の太陽／月のボタンでアプリのダークモードを切り替えます（図の見た目は変わりません）。「新規 ▾」の一番下の「すべて消して最初から…」で図と設定を最初の状態に戻せます（履歴は残ります）。設定（JSON）が壊れたときは「設定 JSON」タブの「設定をリセット」で戻せます。',
         'コードに誤りがあると、コード欄の下と図の上のお知らせに何行目かが出て、図は直前の正しい状態のまま残ります。「直前の正しい状態に戻す」でそのコードに戻せます（「元に戻す」で変更前に戻ることもできます）。コードが直るまで追加バーと設定パネルは図を変更しません（テーマなどの設定は変えられます）。',

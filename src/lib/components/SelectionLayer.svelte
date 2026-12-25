@@ -2,6 +2,7 @@
   import { connectMode, stopConnect } from '$/components/canvas/connectMode.svelte';
   import {
     dragGesture,
+    isTrackpadScroll,
     panCursor,
     panMode,
     stopPanMode,
@@ -40,10 +41,12 @@
   import { canConnect } from '$/util/selectionActions';
   import { allSelectable, commandByKey } from '$/util/selectionCommands';
   import {
+    clipCommand,
     historyCommand,
     isTypingTarget,
     keyCommand,
-    selectAllCommand
+    selectAllCommand,
+    zoomCommand
   } from '$/util/selectionKeys';
   import { selectionModel as model } from '$/util/selectionModel.svelte';
   import type { EditObject } from '$/util/diagramModify';
@@ -307,6 +310,23 @@
   let band = $state<Box | undefined>();
   // A mouse pan is under way (the cursor closes).
   let panning = $state(false);
+  // What the mouse is over (not a lane or box: those would light up all the time): a faint
+  // outline says it can be clicked, the cursor that it can be dragged, and a shape that an
+  // arrow can start from gets two small handles to drag one out of (below).
+  let hover = $state<
+    { item: Selected; box: Box; connectable: boolean; movable: boolean } | undefined
+  >();
+  // An arrow being drawn (a drag from a handle, or "ここから矢印" waiting for its target):
+  // a line from the shape it starts at to the pointer, and the shape it would end at.
+  let guide = $state<{ x1: number; y1: number; x2: number; y2: number } | undefined>();
+  let connectTarget = $state<Box | undefined>();
+  let handleDrag = $state(false);
+  $effect(() => {
+    if (!selection.connectFrom && !handleDrag) {
+      guide = undefined;
+      connectTarget = undefined;
+    }
+  });
   // A shape is being dragged (dragMove.ts): its outline where it would go, what the drop
   // would do, and the lane or group it would land in, relative to the host.
   let moving = $state<{ ghost: Box; hint: string; ok: boolean; target?: Box } | undefined>();
@@ -396,7 +416,17 @@
   $effect(() => {
     const view = host?.querySelector<HTMLElement>('#view');
     if (!view) return;
-    view.style.cursor = panCursor({ dragging: panning, mode: panMode.on, space: panMode.space });
+    view.style.cursor =
+      panCursor({ dragging: panning, mode: panMode.on, space: panMode.space }) ||
+      (selection.connectFrom || connectMode.pickingStart || handleDrag
+        ? 'crosshair'
+        : moving
+          ? 'grabbing'
+          : hover
+            ? hover.movable
+              ? 'grab'
+              : 'pointer'
+            : '');
     return () => {
       view.style.cursor = '';
     };
@@ -765,6 +795,7 @@
       // plain click on the diagram does, so the keys that follow are the selection's.
       if (event.button === 1) event.preventDefault();
       const at = { x: event.clientX, y: event.clientY };
+      hover = undefined;
       drag = { from: at, kind, last: at };
       if (kind === 'move' && shapeId !== undefined) {
         const shape: NonNullable<NonNullable<typeof drag>['shape']> = {
@@ -786,6 +817,128 @@
       window.addEventListener('mousemove', onDragMove);
       window.addEventListener('mouseup', onDragUp);
       window.addEventListener('blur', endDrag);
+    };
+    // ---- Hover, and the arrow being drawn ----
+    const relative = (rect: DOMRect): Box => {
+      const hostRect = element.getBoundingClientRect();
+      return {
+        height: rect.height,
+        left: rect.left - hostRect.left,
+        top: rect.top - hostRect.top,
+        width: rect.width
+      };
+    };
+    const connectableNode = (picked: Selected | undefined, not?: string): string | undefined => {
+      if (picked?.type !== 'node' || picked.id === not) return undefined;
+      const object = model.objects?.items.find(({ id }) => id === picked.id);
+      return canConnect(model.kind, object) ? picked.id : undefined;
+    };
+    /** The line from the shape `from` to the pointer, and the shape under the pointer. */
+    const showGuide = (from: string, event: MouseEvent): string | undefined => {
+      const start = findElement({ id: from, type: 'node' })?.getBoundingClientRect();
+      if (!start) return undefined;
+      const hostRect = element.getBoundingClientRect();
+      guide = {
+        x1: start.left + start.width / 2 - hostRect.left,
+        x2: event.clientX - hostRect.left,
+        y1: start.top + start.height / 2 - hostRect.top,
+        y2: event.clientY - hostRect.top
+      };
+      const under = document.elementFromPoint(event.clientX, event.clientY);
+      const to =
+        under && onView(under) ? connectableNode(pickAt(under, event, false), from) : undefined;
+      const rect = to ? findElement({ id: to, type: 'node' })?.getBoundingClientRect() : undefined;
+      connectTarget = rect && relative(rect);
+      return to;
+    };
+    let hoverFrame = 0;
+    let hoverElement: Element | undefined;
+    const onHover = (event: MouseEvent) => {
+      cancelAnimationFrame(hoverFrame);
+      hoverFrame = requestAnimationFrame(() => {
+        if (handleDrag) return;
+        if (selection.connectFrom) {
+          hover = undefined;
+          showGuide(selection.connectFrom, event);
+          return;
+        }
+        // Over a handle of the hovered shape: it stays.
+        if (event.target instanceof Element && event.target.closest('[data-connect-handle]')) {
+          return;
+        }
+        if (drag || menu || selection.renaming || !fromMouse(event) || !onView(event.target)) {
+          hover = undefined;
+          return;
+        }
+        const picked = pickAt(event.target, event, false);
+        const object =
+          picked?.type === 'node'
+            ? model.objects?.items.find(({ id }) => id === picked.id)
+            : undefined;
+        if (!picked || object?.group) {
+          hover = undefined;
+          return;
+        }
+        if (!hover || !sameSelection(hover.item, picked) || !hoverElement?.isConnected) {
+          hoverElement = findElement(picked);
+        }
+        const rect = hoverElement?.getBoundingClientRect();
+        hover = rect && {
+          box: relative(rect),
+          connectable: connectableNode(picked) !== undefined && !connectMode.pickingStart,
+          item: picked,
+          movable: movableShape(picked) !== undefined
+        };
+      });
+    };
+    const onLeave = () => {
+      cancelAnimationFrame(hoverFrame);
+      if (!handleDrag) hover = undefined;
+    };
+    // A press on a handle: dragged to another shape it draws the arrow there; let go
+    // where it was pressed, the next shape clicked is the target ("ここから矢印").
+    const onHandleDown = (event: MouseEvent) => {
+      const handle =
+        event.target instanceof Element ? event.target.closest('[data-connect-handle]') : null;
+      const from = hover?.item.type === 'node' ? hover.item.id : undefined;
+      if (!handle || event.button !== 0 || !from) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const at = { x: event.clientX, y: event.clientY };
+      let to: string | undefined;
+      let dragged = false;
+      handleDrag = true;
+      hover = undefined;
+      const finish = () => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('blur', finish);
+        handleDrag = false;
+      };
+      const onMove = (move: MouseEvent) => {
+        if (!dragged && Math.hypot(move.clientX - at.x, move.clientY - at.y) < 4) return;
+        dragged = true;
+        to = showGuide(from, move);
+      };
+      const onKey = (key: KeyboardEvent) => {
+        if (key.key !== 'Escape') return;
+        key.preventDefault();
+        key.stopPropagation();
+        finish();
+      };
+      const onUp = () => {
+        finish();
+        window.getSelection()?.removeAllRanges();
+        if (dragged && !to) return;
+        select({ id: from, type: 'node' });
+        startConnect();
+        if (to) void model.connectTo(to);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('keydown', onKey, true);
+      window.addEventListener('blur', finish);
     };
     const onDoubleClick = (event: MouseEvent) => {
       if (inOwnUi(event.target)) return;
@@ -825,12 +978,42 @@
         y: event.clientY - rect.top
       };
     };
+    // A trackpad's two-finger scroll moves the picture; a mouse wheel and a pinch zoom it
+    // (svg-pan-zoom's own wheel handler, which this keeps the scroll from).
+    const onWheel = (event: WheelEvent) => {
+      // The picture moves under the pointer: what was under it no longer is.
+      hover = undefined;
+      if (!onView(event.target) || !panZoomState) return;
+      const legacy = (event as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+      if (
+        !isTrackpadScroll({
+          ctrlKey: event.ctrlKey || event.metaKey,
+          deltaMode: event.deltaMode,
+          deltaY: event.deltaY,
+          wheelDeltaY: legacy
+        })
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      panZoomState.panBy({ x: -event.deltaX, y: -event.deltaY });
+    };
+    element.addEventListener('wheel', onWheel, { capture: true, passive: false });
+    element.addEventListener('mousemove', onHover);
+    element.addEventListener('mouseleave', onLeave);
+    element.addEventListener('mousedown', onHandleDown);
     element.addEventListener('pointerdown', onDown, true);
     element.addEventListener('mousedown', onMouseDown, true);
     element.addEventListener('click', onClick);
     element.addEventListener('dblclick', onDoubleClick, true);
     element.addEventListener('contextmenu', onContextMenu);
     return () => {
+      element.removeEventListener('wheel', onWheel, true);
+      element.removeEventListener('mousemove', onHover);
+      element.removeEventListener('mouseleave', onLeave);
+      element.removeEventListener('mousedown', onHandleDown);
+      cancelAnimationFrame(hoverFrame);
       element.removeEventListener('pointerdown', onDown, true);
       element.removeEventListener('mousedown', onMouseDown, true);
       endDrag();
@@ -913,6 +1096,23 @@
         codeHistory[history]();
         return;
       }
+      // Ctrl+C / X / V / D outside the fields: copy, cut, paste, duplicate (nodeClipboard.ts).
+      const clip = clipCommand(event, typing, !!window.getSelection()?.toString());
+      if (clip && (clip === 'paste' || selection.items.length > 0)) {
+        event.preventDefault();
+        if (clip === 'copy') model.copy();
+        else void model[clip]();
+        return;
+      }
+      // Ctrl+0 / + / −: the picture's zoom, not the page's.
+      const zoom = zoomCommand(event, typing);
+      if (zoom && panZoomState) {
+        event.preventDefault();
+        if (zoom === 'fit') panZoomState.reset();
+        else if (zoom === 'in') panZoomState.zoomIn();
+        else panZoomState.zoomOut();
+        return;
+      }
       const command = keyCommand(event, selection.current, typing);
       if (!command) return;
       event.preventDefault();
@@ -958,6 +1158,67 @@
     </div>
   {/if}
 {/each}
+
+{#if hover && !isSelected(hover.item)}
+  <div
+    class="pointer-events-none absolute z-10 rounded-sm outline-2 outline-offset-2 outline-accent/40"
+    style:left={`${hover.box.left}px`}
+    style:top={`${hover.box.top}px`}
+    style:width={`${hover.box.width}px`}
+    style:height={`${hover.box.height}px`}
+    data-testid={TID.hoverOutline}>
+  </div>
+{/if}
+{#if hover?.connectable}
+  <!-- Drag from one of these to another shape to draw an arrow (a click: the next shape clicked). -->
+  {#each [{ x: hover.box.left + hover.box.width, y: hover.box.top + hover.box.height / 2 }, { x: hover.box.left + hover.box.width / 2, y: hover.box.top + hover.box.height }] as at, index (index)}
+    <button
+      type="button"
+      class="absolute z-20 size-4 -translate-x-1/2 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-background bg-accent shadow hover:scale-125"
+      style:left={`${at.x}px`}
+      style:top={`${at.y}px`}
+      title={t('canvas.connectHandle')}
+      aria-label={t('canvas.connectHandle')}
+      tabindex="-1"
+      data-selection-ui
+      data-connect-handle
+      data-testid={TID.connectHandle}></button>
+  {/each}
+{/if}
+{#if guide}
+  <svg class="pointer-events-none absolute inset-0 z-20 size-full" data-testid={TID.connectGuide}>
+    <defs>
+      <marker
+        id="connect-guide-head"
+        markerWidth="8"
+        markerHeight="8"
+        refX="7"
+        refY="4"
+        orient="auto">
+        <path d="M0,0 L8,4 L0,8 z" class="fill-accent" />
+      </marker>
+    </defs>
+    <line
+      x1={guide.x1}
+      y1={guide.y1}
+      x2={guide.x2}
+      y2={guide.y2}
+      class="stroke-accent"
+      stroke-width="2"
+      stroke-dasharray="6 4"
+      marker-end="url(#connect-guide-head)" />
+  </svg>
+{/if}
+{#if connectTarget}
+  <div
+    class="pointer-events-none absolute z-10 rounded-sm bg-accent/15 outline-2 outline-offset-2 outline-accent"
+    style:left={`${connectTarget.left}px`}
+    style:top={`${connectTarget.top}px`}
+    style:width={`${connectTarget.width}px`}
+    style:height={`${connectTarget.height}px`}
+    data-testid={TID.connectTarget}>
+  </div>
+{/if}
 
 <!-- The rename, typed over the selected object (F2, a double click, a new shape). -->
 <InlineRename
@@ -1013,6 +1274,26 @@
       class="rounded-md border px-2 py-0.5 text-xs hover:bg-muted"
       data-testid={TID.canvasConnectCancel}
       onclick={stopConnect}>{t('sel.cancel')}</button>
+  </div>
+{/if}
+
+{#if model.done && !model.warning && !selection.renaming}
+  <div
+    class="absolute top-2 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-md border bg-card py-1 pr-1 pl-3 text-sm shadow"
+    role="status"
+    data-selection-ui
+    data-testid={TID.selectionDone}>
+    <span class="truncate">{model.done}</span>
+    {#if codeHistory.canUndo}
+      <button
+        type="button"
+        class="shrink-0 rounded px-2 py-0.5 text-accent hover:bg-muted"
+        data-testid={TID.selectionDoneUndo}
+        onclick={() => {
+          model.dismissDone();
+          codeHistory.undo();
+        }}>{t('sel.undo')}</button>
+    {/if}
   </div>
 {/if}
 

@@ -8,6 +8,7 @@
   import { urls, validatedState } from '$/util/state.svelte';
   import { logMermaidChartClick } from '$/util/stats';
   import { AIPromptViewZoneManager } from '$lib/util/AIPromptViewZoneManager';
+  import { linkCodeEditor } from '$lib/util/codeLink.svelte';
   import { diagramIds } from '$lib/util/diagramIds';
   import { registerEditorInserter } from '$lib/util/iconSearch';
   import { parse } from '$lib/util/mermaid';
@@ -159,6 +160,8 @@
     editor = monaco.editor.create(divElement, editorOptions);
     aiPromptManager.setEditor(editor);
     decorationsCollection = editor.createDecorationsCollection([]);
+    // Local: the selection in the diagram marks its line here, a click here selects (codeLink.svelte.ts).
+    const unlinkCode = linkCodeEditor(monaco, editor, mermaidModel);
     // Local: lets the icon picker insert `prefix:name` at the cursor.
     const unregisterInserter = registerEditorInserter(
       (text) => !!editor && insertAtCursor(editor, mermaidModel, text)
@@ -215,6 +218,7 @@
     renderAIPromptGutterGlyphIcon();
 
     return () => {
+      unlinkCode();
       unregisterInserter();
       resizeObserver.disconnect();
       jsonModel.dispose();
@@ -291,6 +295,16 @@
 </div>
 
 <style>
+  /* Local: the line of what is selected in the diagram (codeLink.svelte.ts). */
+  :global(.code-link-line) {
+    background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  :global(.code-link-gutter) {
+    background-color: var(--accent);
+    width: 3px !important;
+    margin-left: 3px;
+  }
+
   :global(.suggestion-icon) {
     background-color: #e8eaf9;
     width: 20px !important;

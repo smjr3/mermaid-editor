@@ -104,6 +104,10 @@ describe('the registry', () => {
       'moveToLane',
       'moveLeft',
       'moveRight',
+      'insertBetween',
+      'duplicate',
+      'copyLook',
+      'pasteLook',
       'delete',
       'selectSame'
     ]);
@@ -138,9 +142,15 @@ describe('on a flowchart', () => {
       'shape',
       'textSize',
       'bold',
+      'duplicate',
+      'copyLook',
       'delete',
       'selectSame'
     ]);
+    // 書式を貼り付け is offered once a look has been copied.
+    model.copyLook();
+    expect(keys()).toContain('pasteLook');
+    model.look = undefined;
   });
 
   it('fits several nodes without the single-only ones', () => {
@@ -152,6 +162,7 @@ describe('on a flowchart', () => {
       'shape',
       'textSize',
       'bold',
+      'duplicate',
       'delete',
       'selectSame'
     ]);
@@ -168,10 +179,12 @@ describe('on a flowchart', () => {
       'edgeFrom',
       'edgeTo',
       'reverse',
+      'insertBetween',
       'delete',
       'selectSame'
     ]);
     selectMany([edge(0), edge(2)]);
+    expect(keys()).not.toContain('insertBetween');
     expect(keys()).not.toContain('rename');
     expect(keys()).not.toContain('edgeFrom');
     expect(keys()).toContain('lineStyle');

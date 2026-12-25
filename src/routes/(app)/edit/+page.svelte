@@ -5,6 +5,7 @@
   import NewDiagramDialog from '$/components/dialogs/NewDiagramDialog.svelte';
   import ShareDialog from '$/components/dialogs/ShareDialog.svelte';
   import CodePane from '$/components/editor/CodePane.svelte';
+  import FileDrop from '$/components/FileDrop.svelte';
   import PaneRail from '$/components/editor/PaneRail.svelte';
   import History from '$/components/History/History.svelte';
   import { startAutoSave } from '$/components/History/historyState.svelte';
@@ -145,6 +146,9 @@
   // Record the Timeline for the whole session, not just while the panel is open.
   onMount(() => startAutoSave());
 </script>
+
+<!-- Local: a .mmd / text / Markdown file dropped on the editor opens it. -->
+<FileDrop />
 
 <div class="h-full overflow-x-auto overflow-y-hidden">
   <div class={['flex h-full flex-col overflow-hidden', !narrow.current && 'min-w-[1024px]']}>

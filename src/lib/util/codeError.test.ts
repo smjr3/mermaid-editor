@@ -114,8 +114,9 @@ describe('describeCodeError', () => {
   it('says which line has a mistake', async () => {
     const code = 'flowchart TD\n  A --> B\n  foo bar baz\n  B --> C';
     expect(describeCodeError(await messageOf(code), code)).toEqual({
-      key: 'recover.atLine',
-      line: 3
+      key: 'recover.atLineNear',
+      line: 3,
+      near: 'bar baz'
     });
   });
 
@@ -130,6 +131,37 @@ describe('describeCodeError', () => {
   it('falls back to a general message', () => {
     expect(describeCodeError('Error: odd', 'flowchart TD\n  A')).toEqual({
       key: 'recover.unknown'
+    });
+  });
+
+  it('names a full-width character, an open bracket, or the text the mistake is at', async () => {
+    const wide = 'flowchart TD\n  A －－＞ B';
+    expect(describeCodeError(await messageOf(wide), wide)).toEqual({
+      key: 'recover.fullWidth',
+      line: 2,
+      near: '－'
+    });
+    const space = 'flowchart TD\n\u3000A --> B\n  B --> ';
+    expect(describeCodeError(await messageOf(space), space).key).toMatch(
+      /recover\.(fullWidthSpace|unfinished)/
+    );
+    const open = 'flowchart TD\n  A[受付 --> B\n  B --> C';
+    expect(describeCodeError(await messageOf(open), open)).toMatchObject({
+      key: 'recover.bracket',
+      line: 2
+    });
+    const label = 'flowchart TD\n  A[全角（かっこ）：ラベル] --> B\n  B ==> ((( C';
+    expect(describeCodeError(await messageOf(label), label)).toMatchObject({
+      key: 'recover.bracket',
+      line: 3
+    });
+    const closing = 'flowchart TD\n  A[1) 受付] --> B>旗]\n  B --> --> C';
+    expect(describeCodeError(await messageOf(closing), closing).key).toBe('recover.atLineNear');
+    const near = 'flowchart TD\n  A --> B\n  B --> --> C';
+    expect(describeCodeError(await messageOf(near), near)).toEqual({
+      key: 'recover.atLineNear',
+      line: 3,
+      near: '--> C'
     });
   });
 });

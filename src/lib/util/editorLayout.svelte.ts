@@ -20,6 +20,9 @@ export const INSPECTOR_MIN = 18;
 export const INSPECTOR_MAX = 40;
 /** The default widths, in pixels, before they are turned into % of the window. */
 export const CODE_DEFAULT_PX = 270;
+/** On a wide window the code pane starts wider, so fewer lines are cut: this share of it, up to… */
+export const CODE_DEFAULT_SHARE = 0.21;
+export const CODE_DEFAULT_MAX_PX = 400;
 export const INSPECTOR_DEFAULT_PX = 300;
 
 export const editorPaneSizes = persisted<Partial<PaneSizes>>('editorPaneSizes', {});
@@ -36,11 +39,18 @@ export const clampCode = (size: number): number => round(clamp(size, CODE_MIN, C
 export const clampInspector = (size: number): number =>
   round(clamp(size, INSPECTOR_MIN, INSPECTOR_MAX));
 
-/** The default widths for a window this wide: 270px and 300px, as % within the limits. */
+/**
+ * The default widths for a window this wide, as % within the limits: 300px of inspector,
+ * and 270px of code — more on a wide window (21% of it, at most 400px).
+ */
 export const defaultPaneSizes = (windowWidth: number): PaneSizes => {
   const width = windowWidth > 0 ? windowWidth : 1280;
   return {
-    code: clampCode((CODE_DEFAULT_PX / width) * 100),
+    code: clampCode(
+      (Math.min(CODE_DEFAULT_MAX_PX, Math.max(CODE_DEFAULT_PX, width * CODE_DEFAULT_SHARE)) /
+        width) *
+        100
+    ),
     inspector: clampInspector((INSPECTOR_DEFAULT_PX / width) * 100)
   };
 };

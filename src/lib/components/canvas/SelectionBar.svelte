@@ -56,7 +56,9 @@
     'edgeFrom',
     'edgeTo',
     'reverse',
+    'insertBetween',
     'connectFrom',
+    'duplicate',
     'delete'
   ];
   const colourCommands = new Set<CommandKey>(['fillColor', 'strokeColor', 'textColor']);

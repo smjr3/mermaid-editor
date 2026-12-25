@@ -72,6 +72,45 @@ export const historyCommand = (event: KeyInput, typing: boolean): 'undo' | 'redo
 };
 
 /**
+ * Ctrl/⌘+C, X, V and D outside a field and the code editor: copy, cut, paste and
+ * duplicate the selected shapes (nodeClipboard.ts). Copy and cut are left to the browser
+ * while text is highlighted on the page (`textSelected`).
+ */
+export const clipCommand = (
+  event: KeyInput,
+  typing: boolean,
+  textSelected = false
+): 'copy' | 'cut' | 'paste' | 'duplicate' | undefined => {
+  if (typing || event.isComposing || event.altKey || event.shiftKey) return undefined;
+  if (!event.ctrlKey && !event.metaKey) return undefined;
+  switch (event.key.toLowerCase()) {
+    case 'c':
+      return textSelected ? undefined : 'copy';
+    case 'x':
+      return textSelected ? undefined : 'cut';
+    case 'v':
+      return 'paste';
+    case 'd':
+      return 'duplicate';
+    default:
+      return undefined;
+  }
+};
+
+/**
+ * Ctrl/⌘+0, + (or =) and − outside a field and the code editor: fit the whole picture,
+ * zoom in, zoom out — the browser's own page zoom would not touch the diagram alone.
+ */
+export const zoomCommand = (event: KeyInput, typing: boolean): 'fit' | 'in' | 'out' | undefined => {
+  if (typing || event.isComposing || event.altKey) return undefined;
+  if (!event.ctrlKey && !event.metaKey) return undefined;
+  if (event.key === '0') return 'fit';
+  if (event.key === '+' || event.key === '=' || event.key === ';') return 'in';
+  if (event.key === '-') return 'out';
+  return undefined;
+};
+
+/**
  * Ctrl/⌘+A outside a field and the code editor (which keep their own): select every
  * object and arrow of the diagram. Works with nothing selected too.
  */

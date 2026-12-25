@@ -16,7 +16,9 @@ describe('editorLayout', () => {
   });
 
   it('defaults to 270px and 300px within the limits', () => {
-    expect(defaultPaneSizes(1500)).toEqual({ code: 18, inspector: 20 });
+    expect(defaultPaneSizes(1500)).toEqual({ code: 21, inspector: 20 });
+    expect(defaultPaneSizes(1280)).toEqual({ code: 21.1, inspector: 23.4 });
+    expect(defaultPaneSizes(1920)).toEqual({ code: 20.8, inspector: 18 });
     expect(defaultPaneSizes(1000)).toEqual({ code: 27, inspector: 30 });
     expect(defaultPaneSizes(3000)).toEqual({ code: 15, inspector: 18 });
   });

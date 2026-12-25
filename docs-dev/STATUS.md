@@ -1064,6 +1064,9 @@ as groups, links as connectors glued to their shapes (elbow or straight where th
 route), arrowheads PowerPoint lacks as small shapes, labels and titles as text boxes, icons as SVG
 pictures; the source in the notes (`pptxExport.ts`). Checked with `python-pptx` and LibreOffice
 Impress for seven diagram types; PowerPoint itself is still to be tried by a person.
+2026-12-25: PowerPoint asked to repair many of the files; the causes (a freeform outline on a
+connector, a hexagon's incomplete adjust list) were found with Microsoft's conversion of files in
+OneDrive and fixed: curved links are freeform shapes now (`EXPORTS.md`, "Repair prompt").
 
 **Design pass (2026-10-24).** 図全体 now reads 見た目, 向き, タイトル, 配置, 間隔, then 詳細 │ 変更…, a
 popover (as 見た目's) holding ELK's own options (並べ方, 循環, 書いた順, 束ねる) and the accessible

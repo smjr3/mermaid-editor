@@ -253,6 +253,8 @@ const readPptxSlide = ({ notes, slide }: { notes: string; slide: string }) => {
     connected: connectors.filter((c) => glued(c, 'stCxn') && glued(c, 'endCxn')).length,
     connectors: connectors.length,
     dashed: connectors.filter((c) => all(c, A, 'custDash').length > 0).length,
+    // PowerPoint asks to repair a file whose connector has a freeform outline.
+    freeformConnectors: connectors.filter((c) => all(c, A, 'custGeom').length > 0).length,
     notes: textOf(parse(notes).documentElement),
     parsed: [document, parse(notes)].every(
       (doc) => doc.getElementsByTagName('parsererror').length === 0
@@ -308,6 +310,7 @@ test.describe('.pptx: every element its own PowerPoint object', () => {
     expect(slide.connectors).toBe(5);
     expect(slide.connected).toBe(5);
     expect(slide.dashed).toBe(1);
+    expect(slide.freeformConnectors).toBe(0);
     expect(slide.notes).toBe(`Mermaid\n${flowchart}`);
   });
 });

@@ -197,6 +197,33 @@ const cells: DrawioCell[] = [
     target: '4',
     targetPoint: { x: 40, y: 120 },
     value: ''
+  },
+  {
+    height: 40,
+    id: '14',
+    kind: 'vertex',
+    parent: '1',
+    style: shape({ shape: 'hexagon', size: 10 }),
+    value: 'Hex',
+    width: 80,
+    x: 420,
+    y: 100
+  },
+  {
+    id: '15',
+    kind: 'edge',
+    parent: '1',
+    path: [
+      { c: 'M', x: 110, y: 40 },
+      { c: 'C', x: 420, x1: 200, x2: 300, y: 120, y1: 180, y2: 60 }
+    ],
+    points: [{ x: 260, y: 110 }],
+    source: '2',
+    sourcePoint: { x: 110, y: 40 },
+    style: { endArrow: 'block', endFill: 1, strokeColor: '#333333', strokeWidth: 1 },
+    target: '14',
+    targetPoint: { x: 420, y: 120 },
+    value: ''
   }
 ];
 
@@ -357,6 +384,28 @@ describe('buildPptx', () => {
     expect(geometry.getAttribute('prst')).toBe('bentConnector3');
     expect(all(geometry, A, 'gd')[0].getAttribute('fmla')).toBe('val 33333');
     expect(all(dashed, A, 'ds')).toHaveLength(1);
+  });
+
+  // PowerPoint asks to repair a file whose connector has a freeform outline, or whose
+  // preset lists only some of its adjust values (found 2026-12-25 with Microsoft's own
+  // conversion of files saved from the site; the schema allows both).
+  it('draws a curved link as a freeform shape with its arrowhead, never as a connector', () => {
+    for (const connector of all(slide, P, 'cxnSp')) {
+      expect(all(connector, A, 'custGeom')).toHaveLength(0);
+      expect(all(connector, A, 'prstGeom')).toHaveLength(1);
+    }
+    const curves = all(slide, P, 'sp').filter(
+      (node) => all(node, A, 'tailEnd').length > 0 && all(node, A, 'custGeom').length > 0
+    );
+    expect(curves).toHaveLength(1);
+    expect(all(curves[0], A, 'cubicBezTo')).toHaveLength(1);
+    expect(all(curves[0], A, 'tailEnd')[0].getAttribute('type')).toBe('triangle');
+    expect(all(curves[0], P, 'txBody')).toHaveLength(0);
+  });
+
+  it('writes both adjust values of a hexagon', () => {
+    const guides = all(named('Hex'), A, 'gd').map((node) => node.getAttribute('name'));
+    expect(guides).toEqual(['adj', 'vf']);
   });
 
   it('puts the label of a link in a text box over it', () => {

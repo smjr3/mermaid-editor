@@ -11,7 +11,9 @@
  *   attributes, icons) is a group of the shape and its parts;
  * - a subgraph is a shape drawn behind the nodes inside it;
  * - a link is a connector glued to the shapes it joins (`stCxn` / `endCxn`),
- *   drawn along mermaid's route, with its arrowheads; arrowheads PowerPoint has
+ *   drawn along mermaid's route, with its arrowheads; a route no elbow or straight
+ *   connector draws (a curve) is a freeform shape, not glued, because PowerPoint asks
+ *   to repair a file whose connector has a freeform outline; arrowheads PowerPoint has
  *   no line end for (hollow triangles and diamonds, ER cardinalities, crosses)
  *   are small freeforms at the end of the line; a link's label is a text box;
  * - titles, messages and axis labels are text boxes, lines are connectors
@@ -1008,10 +1010,13 @@ class SlideWriter {
     let geometry: string;
     let frame = box;
     if (preset) {
+      // PowerPoint asks to repair the file when a preset's adjust list names only some of
+      // its values: a hexagon has a second one (`vf`, its default written here).
+      const rest = preset.prst === 'hexagon' ? '<a:gd name="vf" fmla="val 115470"/>' : '';
       const adjust =
         preset.adj === undefined
           ? '<a:avLst/>'
-          : `<a:avLst><a:gd name="adj" fmla="val ${preset.adj}"/></a:avLst>`;
+          : `<a:avLst><a:gd name="adj" fmla="val ${preset.adj}"/>${rest}</a:avLst>`;
       geometry = `<a:prstGeom prst="${preset.prst}">${adjust}</a:prstGeom>`;
     } else {
       const outline = cell.outline ?? [];
@@ -1201,9 +1206,14 @@ class SlideWriter {
       spPr = `${this.xfrm(freeform.box)}${freeform.geometry}`;
     }
     const name = escapeXml(this.name('Connector', '', id));
-    let xml =
-      `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvCxnSpPr>${glued}</p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr>` +
-      `<p:spPr>${spPr}<a:noFill/>${this.line(style, ends)}</p:spPr></p:cxnSp>`;
+    // A connector must have a preset outline: PowerPoint asks to repair a file whose
+    // `p:cxnSp` has a freeform one. A route no preset draws is therefore a freeform
+    // shape (as PowerPoint's own curves are), with its arrowheads but not glued.
+    let xml = preset
+      ? `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvCxnSpPr>${glued}</p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr>` +
+        `<p:spPr>${spPr}<a:noFill/>${this.line(style, ends)}</p:spPr></p:cxnSp>`
+      : `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
+        `<p:spPr>${spPr}<a:noFill/>${this.line(style, ends)}</p:spPr></p:sp>`;
     if (tail === 'marker') xml += this.markerXml(style.endArrow, style.endFill, drawn, style);
     if (head === 'marker') {
       xml += this.markerXml(style.startArrow, style.startFill, drawn.toReversed(), style);

@@ -785,6 +785,9 @@ modifications as if they were local customizations.
 | Modified | `src/lib/util/migrations.test.ts`                     |
 | Added    | `src/lib/util/monacoInsert.ts`                        |
 | Added    | `src/lib/util/moveAvailability.svelte.ts`             |
+| Added    | `src/lib/util/myTemplates.svelte.ts`                  |
+| Added    | `src/lib/util/myThemes.svelte.ts`                     |
+| Added    | `src/lib/util/myThemes.test.ts`                       |
 | Added    | `src/lib/util/newDiagram.test.ts`                     |
 | Added    | `src/lib/util/newDiagram.ts`                          |
 | Added    | `src/lib/util/newTab.ts`                              |
@@ -851,6 +854,8 @@ modifications as if they were local customizations.
 | Added    | `src/lib/util/themePresets.ts`                        |
 | Added    | `src/lib/util/undoStack.svelte.ts`                    |
 | Added    | `src/lib/util/undoStack.test.ts`                      |
+| Added    | `src/lib/util/userData.test.ts`                       |
+| Added    | `src/lib/util/userData.ts`                            |
 | Added    | `src/lib/util/util.test.ts`                           |
 | Modified | `src/lib/util/util.ts`                                |
 | Added    | `src/lib/util/vsdxExport.test.ts`                     |
@@ -909,6 +914,7 @@ modifications as if they were local customizations.
 | Modified | `tests/managedTheme.spec.ts`                          |
 | Added    | `tests/monkey.spec.ts`                                |
 | Added    | `tests/multiSelect.spec.ts`                           |
+| Added    | `tests/myData.spec.ts`                                |
 | Added    | `tests/newDiagram.spec.ts`                            |
 | Added    | `tests/offline.spec.ts`                               |
 | Added    | `tests/onboarding.spec.ts`                            |

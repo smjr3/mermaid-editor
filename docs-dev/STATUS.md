@@ -22,7 +22,7 @@ The standing constraints, which shape almost every decision recorded here:
 - **Keep the upstream delta small.** Prefer a feature flag or a wrapper over deleting or
   rewriting upstream code, so a future upstream merge takes their side and re-applies ours.
 - **Keep the boundary explicit.** `docs-dev/UPSTREAM.md` holds a regenerated inventory of
-  every locally changed path — currently **392**.
+  every locally changed path — currently **398**.
 - Public on GitHub and published to npmjs.org by `.github/workflows/publish.yml`
   (`PACKAGING.md`); it builds into a static site that any static host can serve, with a GitLab Pages example in `docs-dev/GITLAB-PAGES.md`.
 - Deployed to GitHub Pages at <https://smjr3.github.io/mermaid-editor/> on every push to `master` by
@@ -1077,6 +1077,21 @@ round it (the picture is unchanged). The same action appearing in the bar, the m
 is deliberate and stays.
 
 **Working on the diagram itself (2026-12-10).** The rename is typed where the object is drawn: F2, a double click, Enter on an arrow, the bar's and the menu's 名前を変更 and a shape just added open a field over the selection (`canvas/InlineRename.svelte`, placed by `SelectionLayer` from the outline's box; a lane's along its top), its text selected; Enter or Tab applies it, Escape drops it, and the keys after it are the selection's again (Enter adds the next shape). It works with the inspector folded. A click into the inspector's 名前 still renames there (`selection.renameIn`: `canvas` or `panel`); when the selection is not drawn (the table over the diagram) the rename moves to the panel after 1.5 s with what was typed. A double click on the empty canvas of a flowchart or swimlane adds the add bar's 処理 alone, and one inside a lane or subgraph, below the band its name is drawn in, adds it to that lane — named at once; where it is drawn is mermaid's layout, never a position. 初期化 moved from the header into 新規 ▾ as 「すべて消して最初から…」 (the same question first). In the inspector, the 文字の大きさ choices take the row's width, 「同じものを選ぶ」 stands above its buttons, and notes and the theme name wrap instead of being cut. **Phone width** (`max-width: 767px`): the page is no longer 1024px wide; the three panes stay mounted and tabs at the foot (図 / コード / 設定, 図 first) show one; the header's buttons give their words up for their icons. `tests/directEdit.spec.ts`.
+
+**Reusing what a user made (2026-12-25).** 見た目 › 変更… gains マイテーマ: 「＋ 今の見た目を保存」 names the
+current look (theme, its variables and CSS, font, 手描き風; a managed theme is left out) and a card
+applies it again, replacing those config keys as a whole (`myThemes.svelte.ts`, `localStorage`
+`myThemes`); the 見た目 row names a saved look the diagram has. Every colour row can pin the current
+free colour (📌, `colorPinned`, up to 12), shown before the recent ones. The 新規 dialog's third
+tab マイテンプレート saves the open diagram (code, config, 手描き風) and opens a saved one in a new tab
+through the shared-link path, so its config gets the usual check (`myTemplates.svelte.ts`). An
+imported icon pack can be saved as an Iconify JSON file that 取り込む reads back. One data file
+(`userData.ts`, `format: "mermaid-editor-data"`) carries all of it: 見た目's 書き出す writes the themes
+and colours, 新規 ▾ › バックアップを書き出す also the templates, icon packs and both history
+timelines. Reading either adds to what is there and never replaces it (a same-prefixed icon pack
+excepted); each section is checked as strictly as its own import (themes through
+`findUnsafeConfigPaths`, icons through `sanitizeIconSet`, history through `restoreEntries`).
+`tests/myData.spec.ts`.
 
 ## What is open
 

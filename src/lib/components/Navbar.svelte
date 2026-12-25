@@ -21,6 +21,10 @@
   import { Toggle } from '$/components/ui/toggle';
   import { TID } from '$/constants';
   import { openDialog, type NewDialogTab } from '$/util/editorUi.svelte';
+  import { notify } from '$/util/notify';
+  import { anchorDownload } from '$/util/saveFile';
+  import { allData, dataFileText, pickAndRestore } from '$/util/userData';
+  import dayjs from 'dayjs';
   import { env } from '$/util/env';
   import { mode, setMode } from 'mode-watcher';
   import { dismissPromotion, getActivePromotion } from '$lib/util/promos/promo.svelte';
@@ -85,8 +89,23 @@
   };
   const newItems: { label: string; tab: NewDialogTab; testID: string }[] = [
     { label: t('ws.newFromType'), tab: 'type', testID: TID.wsNewFromType },
-    { label: t('ws.newFromSample'), tab: 'sample', testID: TID.wsNewFromSample }
+    { label: t('ws.newFromSample'), tab: 'sample', testID: TID.wsNewFromSample },
+    { label: t('ws.newFromMine'), tab: 'mine', testID: TID.wsNewFromMine }
   ];
+  // Local: the user's own data (マイテーマ, colours, templates, icons, history) as one
+  // file, and back (userData.ts).
+  const exportBackup = async () => {
+    newMenuOpen = false;
+    const text = dataFileText(await allData());
+    anchorDownload(
+      new Blob([text], { type: 'application/json' }),
+      `mermaid-editor-backup-${dayjs().format('YYYY-MM-DD')}.json`
+    );
+  };
+  const restoreBackup = () => {
+    newMenuOpen = false;
+    pickAndRestore(notify);
+  };
 </script>
 
 {#if activePromotion}
@@ -154,6 +173,23 @@
             {item.label}
           </button>
         {/each}
+        <div class="my-1 border-t border-border" role="separator"></div>
+        <button
+          type="button"
+          class="rounded-sm px-3 py-2 text-left text-sm hover:bg-muted"
+          title={t('ws.backupExportHint')}
+          data-testid={TID.wsBackupExport}
+          onclick={exportBackup}>
+          {t('ws.backupExport')}
+        </button>
+        <button
+          type="button"
+          class="rounded-sm px-3 py-2 text-left text-sm hover:bg-muted"
+          title={t('ws.backupRestoreHint')}
+          data-testid={TID.wsBackupRestore}
+          onclick={restoreBackup}>
+          {t('ws.backupRestore')}
+        </button>
         <div class="my-1 border-t border-border" role="separator"></div>
         <ResetAllButton dialog={false} onpick={() => (newMenuOpen = false)} bind:open={resetOpen} />
       </Popover.Content>

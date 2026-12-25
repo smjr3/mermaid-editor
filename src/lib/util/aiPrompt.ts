@@ -4,8 +4,10 @@ import type { Locale } from '$/i18n/messages';
  * Local: a briefing to paste into an AI chat before asking it for a diagram.
  * An AI invents icon names (`aws:lambda`, `icon-server`) because it cannot see
  * the packs; this text tells it the syntax, the packs this site bundles, a
- * short list of icons for the usual parts of a system, and the icons the user
- * collected in the picker for the diagram at hand (aiCollection.svelte.ts).
+ * short list of basic icons (about twenty, one per meaning — a longer list
+ * buried the rules and aged with the packs), and the icons the user collected
+ * in the picker for the diagram at hand (aiCollection.svelte.ts). Logos and
+ * anything specific reach the AI only by being collected.
  * Every curated name is checked against the packs by aiPrompt.test.ts.
  */
 export interface CuratedIcon {
@@ -20,100 +22,27 @@ export const curatedIcons: CuratedIcon[] = [
   { en: 'disk (standard)', id: 'disk' },
   { en: 'internet (standard)', id: 'internet' },
   { en: 'cloud (standard)', id: 'cloud' },
-  // Infrastructure (tabler)
+  // The basics, one icon per meaning, all from one generic set (tabler).
   { en: 'server', id: 'tabler:server' },
-  { en: 'server rack', id: 'tabler:server-2' },
   { en: 'database', id: 'tabler:database' },
   { en: 'file server / storage', id: 'tabler:files' },
   { en: 'router', id: 'tabler:router' },
   { en: 'switch', id: 'tabler:switch' },
   { en: 'firewall', id: 'tabler:firewall-check' },
   { en: 'load balancer', id: 'tabler:load-balancer' },
-  { en: 'Wi-Fi', id: 'tabler:wifi' },
-  { en: 'VPN / lock', id: 'tabler:lock' },
-  { en: 'shield / security', id: 'tabler:shield' },
-  { en: 'internet / world', id: 'tabler:world' },
   { en: 'cloud', id: 'tabler:cloud' },
+  { en: 'internet / world', id: 'tabler:world' },
+  { en: 'VPN / lock', id: 'tabler:lock' },
   { en: 'building / office', id: 'tabler:building' },
   { en: 'desktop PC', id: 'tabler:device-desktop' },
   { en: 'laptop', id: 'tabler:device-laptop' },
   { en: 'smartphone', id: 'tabler:device-mobile' },
-  { en: 'printer', id: 'tabler:printer' },
   { en: 'user', id: 'tabler:user' },
   { en: 'users / team', id: 'tabler:users' },
   { en: 'mail', id: 'tabler:mail' },
   { en: 'browser', id: 'tabler:browser' },
   { en: 'API', id: 'tabler:api' },
-  { en: 'queue / list', id: 'tabler:list-details' },
-  { en: 'backup / upload', id: 'tabler:cloud-upload' },
-  { en: 'clock / batch', id: 'tabler:clock' },
-  { en: 'document', id: 'tabler:file-text' },
-  { en: 'spreadsheet', id: 'tabler:file-spreadsheet' },
-  { en: 'camera', id: 'tabler:camera' },
-  { en: 'cpu / compute', id: 'tabler:cpu' },
-  { en: 'container', id: 'tabler:box' },
-  { en: 'git / repository', id: 'tabler:git-branch' },
-  { en: 'settings', id: 'tabler:settings' },
-  { en: 'robot / AI', id: 'tabler:robot' },
-  // Network and data-centre gear (clarity, eos-icons)
-  { en: 'router', id: 'clarity:router-line' },
-  { en: 'network switch', id: 'clarity:network-switch-line' },
-  { en: 'firewall appliance', id: 'clarity:firewall-line' },
-  { en: 'rack server', id: 'clarity:rack-server-line' },
-  { en: 'storage array', id: 'clarity:storage-line' },
-  { en: 'tape backup', id: 'clarity:tape-drive-line' },
-  { en: 'virtual machine', id: 'clarity:vm-line' },
-  { en: 'thin client / VDI', id: 'clarity:thin-client-line' },
-  { en: 'DNS', id: 'eos-icons:dns' },
-  { en: 'proxy', id: 'eos-icons:proxy' },
-  { en: 'ingress / reverse proxy', id: 'eos-icons:ingress' },
-  // Microsoft 365 look (fluent-color: Microsoft's colour Fluent icons)
-  { en: 'team (Teams)', id: 'fluent-color:people-team-48' },
-  { en: 'chat', id: 'fluent-color:chat-multiple-24' },
-  {
-    en: 'mail (Outlook / Exchange)',
-    id: 'fluent-color:mail-48'
-  },
-  { en: 'calendar', id: 'fluent-color:calendar-48' },
-  {
-    en: 'document library (SharePoint)',
-    id: 'fluent-color:document-folder-24'
-  },
-  {
-    en: 'approvals (Power Automate)',
-    id: 'fluent-color:approvals-app-32'
-  },
-  { en: 'sign-in (Entra ID)', id: 'fluent-color:person-key-32' },
-  {
-    en: 'managed devices (Intune)',
-    id: 'fluent-color:phone-laptop-32'
-  },
-  // Logos (only in builds that bundle them)
-  { en: 'AWS', id: 'logos:aws' },
-  { en: 'AWS EC2', id: 'logos:aws-ec2' },
-  { en: 'AWS Lambda', id: 'logos:aws-lambda' },
-  { en: 'AWS S3', id: 'logos:aws-s3' },
-  { en: 'AWS RDS', id: 'logos:aws-rds' },
-  { en: 'AWS API Gateway', id: 'logos:aws-api-gateway' },
-  { en: 'AWS CloudFront', id: 'logos:aws-cloudfront' },
-  { en: 'AWS SQS', id: 'logos:aws-sqs' },
-  { en: 'Microsoft Azure', id: 'logos:microsoft-azure' },
-  { en: 'Google Cloud', id: 'logos:google-cloud' },
-  { en: 'Docker', id: 'logos:docker-icon' },
-  { en: 'Kubernetes', id: 'logos:kubernetes' },
-  { en: 'PostgreSQL', id: 'logos:postgresql' },
-  { en: 'MySQL', id: 'logos:mysql-icon' },
-  { en: 'Redis', id: 'logos:redis' },
-  { en: 'nginx', id: 'logos:nginx' },
-  { en: 'GitHub', id: 'logos:github-icon' },
-  { en: 'GitLab', id: 'logos:gitlab' },
-  { en: 'Slack', id: 'logos:slack-icon' },
-  { en: 'Microsoft Teams', id: 'logos:microsoft-teams' },
-  { en: 'SharePoint', id: 'simple-icons:microsoftsharepoint' },
-  { en: 'OneDrive', id: 'logos:microsoft-onedrive' },
-  { en: 'Salesforce', id: 'logos:salesforce' },
-  { en: 'Windows', id: 'logos:microsoft-windows-icon' },
-  { en: 'Linux', id: 'logos:linux-tux' }
+  { en: 'container', id: 'tabler:box' }
 ];
 
 /** What the briefing teaches: diagram types with icon syntax get their own, the rest a generic one. */
